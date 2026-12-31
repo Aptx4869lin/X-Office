@@ -17,8 +17,8 @@ bash fork/sync-upstream.sh           # 合并最新发布版本
 
 1. 有冲突时逐个解决，再 `git add`、`git commit`。Git 会记住解法，下次遇到相同冲突时自动套用，提交前仍要检查。
 2. `package-lock.json` 冲突时不要手工拼接：先解决各 `package.json`，取官方的 lock 文件，再运行 `npm install`。
-3. 运行 `npm ci`、`npm run typecheck` 和 `npm test`。没有冲突不等于功能正常。
-4. 推送分支，在自己的仓库开 PR，通过后合并。
+3. 推送分支，在自己的仓库开 PR，让 GitHub 跑完整测试。没有冲突不等于功能正常。
+4. 测试通过后合并。
 
 **同步 PR 只能用「Create a merge commit」合并。** 用 squash 或 rebase 会丢掉共同历史，下次同步会重新出现已解决的冲突。同理，不要用 GitHub 页面上的「Sync fork → Discard commits」，它会丢弃我们的提交。
 

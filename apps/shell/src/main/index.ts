@@ -87,7 +87,6 @@ import {
   seenFilePaths,
   isBesideDocument,
   sharedPathGrants,
-  GITHUB_REPO_URL,
   appMenuLabels,
   appMenuTemplate,
   contextMenuLabels,
@@ -108,7 +107,6 @@ import {
   aboutMenuItem,
   checkUpdatesMenuItem,
   setSettingsInvoker,
-  setUpdateCheckInvoker,
   setUsageReporter,
   settingsMenuItem,
   installRendererProtocol,
@@ -149,29 +147,8 @@ import { installCliLinkBestEffort } from './cli-link'
 import { createDefaultAppService, execFileRunner } from './default-app'
 import { registerIntegrationsIpc } from './integrations-ipc'
 import { makeUserCliRunner, registerUserSkillsIpc } from './user-cli'
-import {
-  ANALYTICS_ENABLED_KEY,
-  analyticsEnabledFrom,
-  createAnalytics,
-  ensureAnalyticsClientState,
-  extractPackagedAnalyticsKeys,
-  markAnalyticsFirstLaunchSent,
-} from './analytics'
-import type { Analytics, AnalyticsKeys } from './analytics'
 import { resolveGskAppId } from './gsk-app-id'
 import { setGskAppId } from '@genoffice/ai-provider'
-import {
-  LAST_RUN_VERSION_KEY,
-  STAR_PROMPT_KEY,
-  asStarPromptState,
-  isUpgradeLaunch,
-  shouldShowStarPrompt,
-  shouldShowUpgradeStarPrompt,
-  withDocOpen,
-  withFirstRun,
-  withResolved,
-  withShown,
-} from './star-prompt'
 import {
   clearCloudProjectsStore,
   cloudProjectExternalUrl,
@@ -372,7 +349,6 @@ import type {
   RecentPage,
   RenameResult,
   DocTheme,
-  StarPromptShow,
   UiTheme,
   FileSearchPage,
   FileSearchQuery,
@@ -504,9 +480,8 @@ import {
   setDockHost,
   takeTornTab,
 } from './detached-windows'
-import { applyUpdateChannel, checkForUpdatesNow, initAutoUpdater } from './updater'
+import { adoptLegacyProfile, LEGACY_NAME } from './legacy-profile'
 import { holdUpdateWindow } from './update-window'
-import { isUpdateChannel, type UpdateChannel } from '../shared/update-api'
 
 /**
  * GenOffice unified shell: ONE Electron app, ONE BrowserWindow, hosting the
@@ -581,6 +556,16 @@ const headlessArgv = parseHeadlessExportArgv(process.argv)
 if (headlessArgv.kind !== 'none') {
   setHeadlessMode(true)
   app.dock?.hide()
+}
+
+// The build turns every other "GenOffice" into our name (fork/brand), this last path included
+if (app.isPackaged) {
+  adoptLegacyProfile({
+    legacyProfile: join(app.getPath('appData'), LEGACY_NAME),
+    profile: app.getPath('userData'),
+    legacyDocuments: join(app.getPath('documents'), LEGACY_NAME),
+    documents: join(app.getPath('documents'), 'GenOffice'),
+  })
 }
 
 // The product rename from "AI Office" to GenOffice changed the userData path; migrate old user data once
@@ -759,29 +744,6 @@ function persistLang(lang: Lang): void {
   })
 }
 
-let cachedUpdateChannel: UpdateChannel | null = null
-
-function currentUpdateChannel(): UpdateChannel {
-  if (cachedUpdateChannel) return cachedUpdateChannel
-  const saved = readAppSettings(APP_SETTINGS_PATH()).updateChannel
-  cachedUpdateChannel = isUpdateChannel(saved) ? saved : 'stable'
-  return cachedUpdateChannel
-}
-
-let cachedAutoUpdateCheck: boolean | null = null
-
-function autoUpdateCheckEnabled(): boolean {
-  cachedAutoUpdateCheck ??= readAppSettings(APP_SETTINGS_PATH()).autoUpdateCheck !== false
-  return cachedAutoUpdateCheck
-}
-
-let cachedSilentInstallUpdate: boolean | null = null
-
-function silentInstallUpdateEnabled(): boolean {
-  cachedSilentInstallUpdate ??= readAppSettings(APP_SETTINGS_PATH()).silentInstallUpdate === true
-  return cachedSilentInstallUpdate
-}
-
 let cachedTheme: UiTheme | null = null
 
 function currentTheme(): UiTheme {
@@ -868,72 +830,10 @@ function currentAiPanelPrefs(): AiPanelPrefs {
   return cachedAiPanelPrefs
 }
 
-// ---- anonymous usage analytics (see src/main/analytics.ts) ----
-// Stays a no-op until initAnalytics() runs at startup; keyless builds
-// (source/forks) keep the no-op forever, so every track() call is safe.
-
-let analytics: Analytics = { active: false, track: () => {} }
-
-let cachedAnalyticsEnabled: boolean | null = null
-
-function analyticsEnabled(): boolean {
-  cachedAnalyticsEnabled ??= analyticsEnabledFrom(readAppSettings(APP_SETTINGS_PATH()))
-  return cachedAnalyticsEnabled
-}
-
-function resolveAnalyticsKeys(): AnalyticsKeys | null {
-  // Only packaged extraMetadata is authoritative. Source/dev runs never read
-  // runtime credentials and therefore remain a strict no-op.
-  if (!app.isPackaged) return null
-  try {
-    return extractPackagedAnalyticsKeys(
-      JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')),
-      app.isPackaged,
-    )
-  } catch {
-    return null
-  }
-}
-
-function persistAnalyticsPreference(enabled: boolean): boolean {
-  const previous = cachedAnalyticsEnabled
-  // Change the in-memory gate before touching disk. The synchronous atomic
-  // write prevents another event from being handled in between.
-  cachedAnalyticsEnabled = enabled
-  try {
-    writeAppSettings(APP_SETTINGS_PATH(), { [ANALYTICS_ENABLED_KEY]: enabled })
-    return true
-  } catch (error) {
-    cachedAnalyticsEnabled = previous
-    throw error
-  }
-}
-
-function initAnalytics(): void {
-  try {
-    let clientState: ReturnType<typeof ensureAnalyticsClientState> | null = null
-    const getClientState = () => (clientState ??= ensureAnalyticsClientState(APP_SETTINGS_PATH()))
-    analytics = createAnalytics({
-      keys: resolveAnalyticsKeys(),
-      getClientId: () => getClientState().clientId,
-      isEnabled: analyticsEnabled,
-      shouldTrackFirstLaunch: () => getClientState().firstLaunchPending,
-      onFirstLaunchSent: () => markAnalyticsFirstLaunchSent(APP_SETTINGS_PATH()),
-      // Country-only approximation from OS regional settings. This avoids an
-      // IP lookup while populating GA4's built-in Country dimension.
-      getCountryCode: () => app.getLocaleCountryCode(),
-      // evaluated per event: ui_lang follows live language switches
-      baseParams: () => ({
-        app_version: app.getVersion(),
-        platform: process.platform,
-        os_version: process.getSystemVersion(),
-        ui_lang: currentLang(),
-      }),
-    })
-  } catch {
-    // analytics must never block startup
-  }
-}
+// ---- usage events ----
+// This fork reports nothing. The official call sites stay as they are, so a
+// sync does not conflict on each of them.
+const analytics = { track: (_name: string, _params?: Record<string, string | number>): void => {} }
 
 function voiceControlEnabled(): boolean {
   return readAppSettings(APP_SETTINGS_PATH()).voiceControlEnabled === true
@@ -948,56 +848,6 @@ const GENTEAM_URL = 'https://genoffice.ai/join'
 // Genspark credit-usage page opened from the account menu's credits row.
 // Kept main-side so the renderer never supplies the URL.
 const CREDIT_USAGE_URL = 'https://www.genspark.ai/credit-usage'
-
-// ---- "star us on GitHub" prompt (see star-prompt.ts for the rules) ----
-
-const readStarPrompt = () =>
-  asStarPromptState(readAppSettings(APP_SETTINGS_PATH())[STAR_PROMPT_KEY])
-const writeStarPrompt = (state: ReturnType<typeof readStarPrompt>) =>
-  writeAppSetting(APP_SETTINGS_PATH(), STAR_PROMPT_KEY, state)
-
-/** set at startup when this is the first launch after an upgrade; consumed by
- * the first starPromptShouldShow query of the session */
-let upgradeStarPromptPending = false
-
-/** a granted show, cached for the session: repeated queries (React StrictMode
- * double-effects, AppFrame remounts) must return the same answer instead of
- * burning another lifetime show or flipping to a snoozed "false" */
-let starPromptSessionGrant: StarPromptShow | null = null
-
-/** every successful document open counts toward the prompt's value threshold */
-function recordStarPromptDocOpen(): void {
-  try {
-    const state = readStarPrompt()
-    const next = withDocOpen(state)
-    if (next !== state) writeStarPrompt(next)
-  } catch {
-    // settings write failures must never break opening a document
-  }
-}
-
-// Stargazer count for the settings About pane; fetched main-side (the
-// renderer CSP has no api.github.com) and cached per session — the exact
-// number is decoration, staleness is fine.
-let cachedGithubStars: number | null = null
-
-async function fetchGithubStars(): Promise<number | null> {
-  if (cachedGithubStars !== null) return cachedGithubStars
-  try {
-    const response = await fetch('https://api.github.com/repos/genspark-ai/genoffice', {
-      headers: { Accept: 'application/vnd.github+json' },
-      signal: AbortSignal.timeout(5000),
-    })
-    if (!response.ok) return null
-    const body: unknown = await response.json()
-    const count = (body as { stargazers_count?: unknown }).stargazers_count
-    if (typeof count !== 'number' || !Number.isFinite(count)) return null
-    cachedGithubStars = count
-    return count
-  } catch {
-    return null
-  }
-}
 
 const tMain = createI18n({
   zh: {
@@ -5226,7 +5076,6 @@ function openDocumentPath(
 ): boolean {
   const opened = routeDocumentPath(filePath, placement, background, deferReveal)
   if (opened) {
-    recordStarPromptDocOpen()
     // extension only — never the file name or path
     analytics.track('file_open', { ext: extname(filePath).slice(1).toLowerCase() })
   }
@@ -5394,7 +5243,6 @@ async function newSheetTab(recoverAs?: string): Promise<void> {
     tabManager?.openSheetsTab(backingPath)
     startQueuedWorkbookNudge()
     // no recent-file entry yet: there is no user-visible file until it is saved
-    recordStarPromptDocOpen()
     analytics.track('file_new', { kind: 'xlsx' })
   } catch (err) {
     console.warn('[shell] temp workbook create failed, writing to the default folder:', err)
@@ -5403,7 +5251,7 @@ async function newSheetTab(recoverAs?: string): Promise<void> {
       markSheetsUntitledPath(suggestedPath)
       // route directly (not via openDocumentPath) so creating a sheet emits
       // only file_new — the file_open event is reserved for opening existing files
-      if (routeDocumentPath(suggestedPath)) recordStarPromptDocOpen()
+      routeDocumentPath(suggestedPath)
       analytics.track('file_new', { kind: 'xlsx' })
     } catch (fallbackErr) {
       console.warn(
@@ -5434,7 +5282,6 @@ function newDocTab(): void {
   try {
     bindPendingDir('doc', tabManager?.openDocsTab(undefined, { newBlank: true }))
     // creating a document is as much a value moment as opening one
-    recordStarPromptDocOpen()
     analytics.track('file_new', { kind: 'docx' })
   } catch (err) {
     surfaceNewTabError(err)
@@ -5447,7 +5294,6 @@ function openBlankDocsTabForMcp(): number {
   const tabId = tabManager.openDocsTab(undefined, { newBlank: true })
   const view = tabManager.docsTabs().find((t) => t.id === tabId)
   if (!view) throw new Error('the new document tab could not be opened')
-  recordStarPromptDocOpen()
   analytics.track('file_new', { kind: 'docx' })
   return view.webContents.id
 }
@@ -5481,7 +5327,6 @@ async function openBlankSheetsTabForMcp(): Promise<number> {
   // action only after Univer mounts, so a single push can land in the void on a
   // cold start and leave the tab sitting on a blank in-memory workbook.
   startQueuedWorkbookNudge()
-  recordStarPromptDocOpen()
   analytics.track('file_new', { kind: 'xlsx' })
   return view.webContents.id
 }
@@ -5535,7 +5380,6 @@ function openBlankSlidesTabForMcp(): number {
   const tabId = tabManager.openSlidesTab()
   const view = tabManager.slidesTabs().find((t) => t.id === tabId)
   if (!view) throw new Error('the new presentation tab could not be opened')
-  recordStarPromptDocOpen()
   analytics.track('file_new', { kind: 'pptx' })
   return view.webContents.id
 }
@@ -5543,7 +5387,6 @@ function openBlankSlidesTabForMcp(): number {
 function newSlideTab(): void {
   try {
     bindPendingDir('slide', tabManager?.openSlidesTab())
-    recordStarPromptDocOpen()
     analytics.track('file_new', { kind: 'pptx' })
   } catch (err) {
     surfaceNewTabError(err)
@@ -5553,7 +5396,6 @@ function newSlideTab(): void {
 function newMarkdownTab(): void {
   try {
     bindPendingDir('markdown', tabManager?.openMarkdownTab())
-    recordStarPromptDocOpen()
     analytics.track('file_new', { kind: 'md' })
   } catch (err) {
     surfaceNewTabError(err)
@@ -5572,7 +5414,6 @@ function newWhiteboardTab(opts?: NewFileOpts): void {
 function newHtmlTab(): void {
   try {
     bindPendingDir('html', tabManager?.openHtmlTab())
-    recordStarPromptDocOpen()
     analytics.track('file_new', { kind: 'html' })
   } catch (err) {
     surfaceNewTabError(err)
@@ -5592,7 +5433,7 @@ async function newPdfTab(): Promise<void> {
     markPdfUntitledPath(filePath)
     // route directly (not via openDocumentPath) so creating a pdf emits only
     // file_new and counts one doc-open — same as the blank workbook above
-    if (routeDocumentPath(filePath)) recordStarPromptDocOpen()
+    routeDocumentPath(filePath)
     analytics.track('file_new', { kind: 'pdf' })
   } catch (err) {
     surfaceNewTabError(err)
@@ -6183,31 +6024,6 @@ function registerHomeIpc(): void {
     }
   })
 
-  ipcMain.handle(HOME_CHANNELS.getUpdateChannel, (): UpdateChannel => currentUpdateChannel())
-
-  ipcMain.handle(HOME_CHANNELS.setUpdateChannel, (_event, channel: unknown) => {
-    if (!isUpdateChannel(channel) || channel === currentUpdateChannel()) return
-    cachedUpdateChannel = channel
-    writeAppSetting(APP_SETTINGS_PATH(), 'updateChannel', channel)
-    applyUpdateChannel(channel)
-  })
-
-  ipcMain.handle(HOME_CHANNELS.getAutoUpdateCheck, () => autoUpdateCheckEnabled())
-
-  ipcMain.handle(HOME_CHANNELS.setAutoUpdateCheck, (_event, on: unknown) => {
-    if (typeof on !== 'boolean') return
-    writeAppSetting(APP_SETTINGS_PATH(), 'autoUpdateCheck', on)
-    cachedAutoUpdateCheck = on
-  })
-
-  ipcMain.handle(HOME_CHANNELS.getSilentInstallUpdate, () => silentInstallUpdateEnabled())
-
-  ipcMain.handle(HOME_CHANNELS.setSilentInstallUpdate, (_event, on: unknown) => {
-    if (typeof on !== 'boolean') return
-    writeAppSetting(APP_SETTINGS_PATH(), 'silentInstallUpdate', on)
-    cachedSilentInstallUpdate = on
-  })
-
   ipcMain.handle(
     HOME_CHANNELS.onboardingSeen,
     (): boolean => readAppSettings(APP_SETTINGS_PATH()).onboardingSeen === true,
@@ -6439,13 +6255,6 @@ function registerHomeIpc(): void {
     revealMcpLogFile()
     const logPath = mcpLogFilePath()
     if (logPath) shell.showItemInFolder(logPath)
-  })
-
-  ipcMain.handle(HOME_CHANNELS.getAnalyticsEnabled, (): boolean => analyticsEnabled())
-
-  ipcMain.handle(HOME_CHANNELS.setAnalyticsEnabled, (_event, enabled: unknown): boolean => {
-    if (typeof enabled !== 'boolean') return false
-    return persistAnalyticsPreference(enabled)
   })
 
   ipcMain.handle(HOME_CHANNELS.getAiPanelPrefs, (): AiPanelPrefs => currentAiPanelPrefs())
@@ -6688,48 +6497,6 @@ function registerHomeIpc(): void {
     shell.openExternal(CREDIT_USAGE_URL).catch(() => {
       // no browser handler available; nothing actionable for the user here
     })
-  })
-
-  ipcMain.handle(HOME_CHANNELS.openGitHubRepo, () => {
-    shell.openExternal(GITHUB_REPO_URL).catch(() => {
-      // no browser handler available; nothing actionable for the user here
-    })
-  })
-
-  ipcMain.handle(HOME_CHANNELS.githubStars, () => fetchGithubStars())
-
-  // returning true also counts as "shown": the renderer displays it
-  // unconditionally, so no separate mark-shown round-trip is needed
-  ipcMain.handle(HOME_CHANNELS.starPromptShouldShow, (): StarPromptShow => {
-    if (starPromptSessionGrant) return starPromptSessionGrant
-    const now = Date.now()
-    const state = readStarPrompt()
-    const docOpens = state.docOpens ?? 0
-    // dev preview of the card without waiting out the value thresholds
-    // (same pattern as GENOFFICE_FAKE_UPDATE); nothing is recorded
-    if (!app.isPackaged && process.env.GENOFFICE_FORCE_STAR_PROMPT) return { show: true, docOpens }
-    const grant = (): StarPromptShow => {
-      writeStarPrompt(withShown(state, now))
-      starPromptSessionGrant = { show: true, docOpens }
-      return starPromptSessionGrant
-    }
-    // first launch after an upgrade: skip the value gates once for a
-    // never-prompted user (they are a proven repeat user already)
-    if (upgradeStarPromptPending) {
-      upgradeStarPromptPending = false
-      if (shouldShowUpgradeStarPrompt(state)) return grant()
-    }
-    if (!shouldShowStarPrompt(state, now)) return { show: false, docOpens }
-    return grant()
-  })
-
-  ipcMain.handle(HOME_CHANNELS.starPromptAction, (_event, action: unknown) => {
-    if (action !== 'starred' && action !== 'later') return
-    // the card was reacted to — drop the session grant so a later query (new
-    // shell window on macOS) re-evaluates the real rules (snooze / resolved)
-    starPromptSessionGrant = null
-    // 'later' needs no write: the display was already counted by the query
-    if (action === 'starred') writeStarPrompt(withResolved(readStarPrompt()))
   })
 
   const cloudProjectsStorePath = () => join(app.getPath('userData'), 'cloud-projects.json')
@@ -8430,32 +8197,8 @@ app.whenReady().then(async () => {
   currentLang()
   // native menus/dialogs/scrollbars follow the persisted theme from first paint
   nativeTheme.themeSource = currentTheme()
-  // stamp the star-prompt install-age clock on the first launch carrying the feature,
-  // and detect upgrade launches (version changed since the previous run)
-  try {
-    const settings = readAppSettings(APP_SETTINGS_PATH())
-    const starState = readStarPrompt()
-    const stamped = withFirstRun(starState, Date.now())
-    if (stamped !== starState) writeStarPrompt(stamped)
-
-    const prevVersion =
-      typeof settings[LAST_RUN_VERSION_KEY] === 'string'
-        ? (settings[LAST_RUN_VERSION_KEY] as string)
-        : null
-    const currentVersion = app.getVersion()
-    upgradeStarPromptPending = isUpgradeLaunch(
-      prevVersion,
-      currentVersion,
-      settings.onboardingSeen === true,
-    )
-    if (prevVersion !== currentVersion)
-      writeAppSetting(APP_SETTINGS_PATH(), LAST_RUN_VERSION_KEY, currentVersion)
-  } catch {
-    // settings write failures must never block startup
-  }
   // off the startup path: a symlink / registry write nobody is waiting for
   setTimeout(() => installCliLinkBestEffort(APP_SETTINGS_PATH()), 3000)
-  initAnalytics()
   setGskAppId(
     resolveGskAppId(
       app.isPackaged,
@@ -8634,26 +8377,9 @@ app.whenReady().then(async () => {
   // deferred to ready: labels need currentLang(), which reads app.getLocale()
   installBackToHomeItems()
   installDockMenu()
-  setUpdateCheckInvoker(() => void checkForUpdatesNow())
   // every app's Settings entry (⌘, / Ctrl+,) lands on the shell's Settings view
   setSettingsInvoker((section) => openSettingsView(section))
   setUsageReporter((name) => analytics.track(name))
-  initAutoUpdater(
-    () => shellWindow,
-    currentUpdateChannel(),
-    autoUpdateCheckEnabled,
-    silentInstallUpdateEnabled,
-    {
-      read: () => {
-        const saved = readAppSettings(APP_SETTINGS_PATH()).dismissedUpdate as
-          { version?: unknown; at?: unknown } | undefined
-        return typeof saved?.version === 'string' && typeof saved.at === 'number'
-          ? { version: saved.version, at: saved.at }
-          : null
-      },
-      write: (dismissedUpdate) => writeAppSettings(APP_SETTINGS_PATH(), { dismissedUpdate }),
-    },
-  )
   // resource watchdog: a renderer that stays hot for minutes gets diagnostics
   // recorded and the user an offer to close the document (headless exports
   // are short-lived and unattended)

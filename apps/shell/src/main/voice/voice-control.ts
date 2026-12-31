@@ -26,6 +26,7 @@ import { z } from 'zod'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { bundleGrants, settleGrant, type Grant } from './voice-grants'
 import {
+  builtInAiEnabled,
   activeProvider,
   defaultAiSettings,
   GENSPARK_LLM_BASE_URLS,
@@ -2237,7 +2238,11 @@ function showDocumentTool(): VoiceTool {
         .toLowerCase()
       const front = deps!.activeTab()
       // the application's own name is not a document's
-      if (!wanted || wanted === 'genoffice' || front?.title.toLowerCase() === wanted) {
+      if (
+        !wanted ||
+        wanted === 'GenOffice'.toLowerCase() ||
+        front?.title.toLowerCase() === wanted
+      ) {
         deps!.showWindow()
         return JSON.stringify({ summary: `Showing ${front?.title || 'GenOffice'}` })
       }
@@ -4031,7 +4036,7 @@ function requireReady(settings: VoiceModelSettings, block: VoiceModelBlock): voi
   const gap = voiceModelGaps(settings, account)[block]
   if (!gap) return
   const reason =
-    gap === 'sign-in'
+    gap === 'sign-in' && builtInAiEnabled()
       ? block === 'asr' && account.signedIn
         ? `Genspark did not accept this sign-in for speech recognition. Sign in again and retry in a minute, or choose another provider under ${SETTINGS_PLACE}.`
         : `Genspark is chosen and you are signed out. Sign in, or choose another provider under ${SETTINGS_PLACE}.`

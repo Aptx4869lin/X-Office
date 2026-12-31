@@ -29,6 +29,9 @@ export {
   selectCustomEndpoint,
   upsertCustomEndpoint,
 } from './custom-endpoints'
+export { addAiSource, listAiSources, removeAiSource, selectAiSource } from './ai-sources'
+export type { AiSource } from './ai-sources'
+export { vendorOf } from './vendor-account'
 export {
   AI_CUSTOM_PROTOCOLS,
   declaredModelProfile,
@@ -36,6 +39,7 @@ export {
   resolveCustomProfile,
 } from './custom-profile'
 export type { ResolvedCustomProfile } from './custom-profile'
+export { builtInAiEnabled, withoutBuiltInAi } from './builtin-ai'
 export { isOpenAiChatModel, liveModelList } from './live-models'
 export { AI_WATCHDOG_MAX_TIMEOUT_MS } from './watchdog'
 export {

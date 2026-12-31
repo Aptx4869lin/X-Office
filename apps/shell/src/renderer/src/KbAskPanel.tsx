@@ -35,7 +35,8 @@ import {
   type AiTokenUsageView,
 } from '@genoffice/ui'
 import type { AiSettings } from '@genoffice/ai-provider'
-import { activeProvider } from '@genoffice/ai-provider/browser'
+import { activeProvider, builtInAiEnabled } from '@genoffice/ai-provider/browser'
+import { byokStrings } from '@genoffice/i18n'
 import type { ChatMessage, ChatMeta, ProjectApi } from '@genoffice/project-store'
 import { useI18n } from './locale'
 import type { AttachmentAddResult } from '../../shared/home-api'
@@ -1067,7 +1068,9 @@ export function KbAskPanel({
         </p>
       )}
       {gskEmail === null && provider === 'genspark' && (
-        <p className="kb-ask-login">{t('askNeedsLogin')}</p>
+        <p className="kb-ask-login">
+          {builtInAiEnabled() ? t('askNeedsLogin') : byokStrings(lang).needsProvider}
+        </p>
       )}
       {attachNotice && (
         <p className="kb-ask-notice" role="status">

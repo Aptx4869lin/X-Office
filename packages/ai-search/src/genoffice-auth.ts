@@ -10,6 +10,7 @@
  * kept to rebuild a session later (key revoke on logout).
  */
 
+import { builtInAiEnabled } from '@genoffice/ai-provider'
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
@@ -157,6 +158,7 @@ function readAuthFile(): GenofficeAuth | null {
 }
 
 export function loadGenofficeAuth(): GenofficeAuth | null {
+  if (!builtInAiEnabled()) return null
   if (cachedAuth === undefined) cachedAuth = readAuthFile()
   return cachedAuth
 }
@@ -435,6 +437,7 @@ let activeLogin: { cancel: () => void } | null = null
  * opens `url` in the system browser. Returns whether the flow was started.
  */
 export function startGenofficeLogin(onEvent?: (progress: GskLoginProgress) => void): boolean {
+  if (!builtInAiEnabled()) return false
   activeLogin?.cancel()
   const emit = onEvent ?? (() => {})
   const controller = new AbortController()
@@ -565,6 +568,7 @@ export function recoverFromRejectedGskKey(
   key: string,
   options: { allowLogin?: boolean } = {},
 ): Promise<GskRecoveryOutcome> {
+  if (!builtInAiEnabled()) return Promise.resolve('login_required')
   const allowLogin = options.allowLogin ?? true
   const generation = signOutGeneration
   if (recovery) {
@@ -630,6 +634,8 @@ export function ensureGenofficeLogin(openUrl: (url: string) => void): void {
  * (~/.genspark-tool-cli) is untouched — terminal gsk and Claw keep working.
  */
 export async function genofficeLogout(): Promise<void> {
+  // the auth file, if there is one, belongs to an official install: leave it alone
+  if (!builtInAiEnabled()) return
   // invalidate any in-flight recovery first: its re-mint or login must not undo this sign-out
   signOutGeneration++
   const auth = loadGenofficeAuth()

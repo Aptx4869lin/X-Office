@@ -4,6 +4,7 @@ import {
   customEndpointLabel,
   resolveCustomEndpoints,
   upsertCustomEndpoint,
+  vendorOf,
   type AiProviderId,
   type AiSettings,
 } from '@genoffice/ai-provider/browser'
@@ -34,12 +35,17 @@ export function aiModelPickerGroups(input: AiSettings, gskLoggedIn: boolean): Ai
   for (const meta of AI_PROVIDERS) {
     if (meta.id === 'custom') {
       for (const ep of settings.customEndpoints ?? []) {
-        if (!ep.baseUrl || !ep.model) continue
+        const vendor = AI_PROVIDERS.find((m) => m.id === vendorOf(ep.vendor))
+        if (!ep.model || !(vendor ? ep.apiKey : ep.baseUrl)) continue
         // Declared models come before a server probe's answer: a profile entry
         // is the user's own list, which outranks what the server advertised
         // (a server that no longer serves an id the user pinned keeps it
         // selectable). The configured model is pinned to the top, as before.
-        const ids = [ep.model, ...(ep.modelProfiles ?? []).map((m) => m.id), ...(ep.models ?? [])]
+        const ids = [
+          ep.model,
+          ...(ep.modelProfiles ?? []).map((m) => m.id),
+          ...(vendor?.models ?? ep.models ?? []),
+        ]
         const seen = new Set<string>()
         const models = ids.filter((m) => {
           if (!m || seen.has(m)) return false
@@ -49,7 +55,7 @@ export function aiModelPickerGroups(input: AiSettings, gskLoggedIn: boolean): Ai
         groups.push({
           id: meta.id,
           endpoint: ep.id,
-          label: customEndpointLabel(ep, meta.label),
+          label: customEndpointLabel(ep, vendor?.label ?? meta.label),
           models,
         })
       }

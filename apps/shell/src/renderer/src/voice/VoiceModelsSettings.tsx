@@ -1,3 +1,5 @@
+import { builtInAiEnabled } from '@genoffice/ai-provider/browser'
+import { byokStrings } from '@genoffice/i18n'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Dropdown } from '@genoffice/ui'
 import { chosenVoiceModels, voiceModelGaps } from '../../../shared/voice-models'
@@ -147,7 +149,9 @@ export function VoiceModelsSettings({ api }: { api: VoiceShellApi }) {
         : { kind: 'err', text: result.error || t('setAiTestFail') }
     }
     const gap = gaps[block]
-    return gap ? { kind: 'err', text: gap === 'sign-in' ? s.needsSignIn : s.notSetUp } : null
+    return gap
+      ? { kind: 'err', text: gap === 'sign-in' && builtInAiEnabled() ? s.needsSignIn : s.notSetUp }
+      : null
   }
   const failed = results ? BLOCKS.find((block) => !results[block].ok) : undefined
   const missing = BLOCKS.filter((block) => gaps[block])
@@ -193,7 +197,9 @@ export function VoiceModelsSettings({ api }: { api: VoiceShellApi }) {
       block === 'fast'
         ? (['genspark', 'main', 'custom'] as const)
         : (['genspark', 'custom'] as const)
-    ).map((value) => ({ value, label: s[value] }))
+    )
+      .filter((value) => value !== 'genspark' || builtInAiEnabled())
+      .map((value) => ({ value, label: s[value] }))
     return (
       <section key={block} data-voice-block={block}>
         <div className="set-pane-subhead">
@@ -221,7 +227,7 @@ export function VoiceModelsSettings({ api }: { api: VoiceShellApi }) {
           <div className="set-field-desc set-ai-note">
             {state.mainModel
               ? s.fastMain.replace('{model}', state.mainModel)
-              : state.mainNeedsSignIn
+              : state.mainNeedsSignIn && builtInAiEnabled()
                 ? s.fastMainSignIn
                 : s.fastMainNone}
           </div>
@@ -255,7 +261,11 @@ export function VoiceModelsSettings({ api }: { api: VoiceShellApi }) {
           {t('setAiSave')}
         </button>
       </div>
-      {!state.signedIn && <div className="set-field-desc set-ai-note">{s.signedOut}</div>}
+      {!state.signedIn && (
+        <div className="set-field-desc set-ai-note">
+          {builtInAiEnabled() ? s.signedOut : byokStrings(lang).voiceNote}
+        </div>
+      )}
       {BLOCKS.map(section)}
     </div>
   )

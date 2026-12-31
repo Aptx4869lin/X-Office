@@ -1,5 +1,6 @@
 import { normalizeCustomProfile } from './custom-profile'
 import { resolveCustomEndpoints } from './custom-endpoints'
+import { vendorOf } from './vendor-account'
 import { defaultAiMediaSettings, getMediaProviderMeta, resolveAiMediaSettings } from './media'
 import { defaultAiSearchSettings, resolveAiSearchSettings } from './search-settings'
 import type {
@@ -651,7 +652,7 @@ export function activeProvider(settings: AiSettings): AiProviderId {
   // Trim-aware: in-memory settings bypass the trimConfigs applied to
   // persisted files, and a whitespace-only key/URL/model is a 401, not a config.
   if (!config.model?.trim()) return 'genspark'
-  if (meta.needsBaseUrl) {
+  if (meta.needsBaseUrl && !vendorOf(config.profile?.vendor)) {
     // Custom OpenAI-compatible endpoints (Ollama, LM Studio, vLLM) accept
     // anonymous requests: base URL + model suffice, the key stays optional.
     if (!config.baseUrl?.trim()) return 'genspark'
@@ -790,6 +791,17 @@ function migrateRetiredModels(providers: AiSettings['providers']): AiSettings['p
   return migrated
 }
 
+/** the same remap for further accounts of a vendor; the list is raw user data here */
+function migrateRetiredAccounts(endpoints: unknown): AiSettings['customEndpoints'] {
+  if (!Array.isArray(endpoints)) return undefined
+  return endpoints.map((entry: unknown) => {
+    const vendor = isRecord(entry) ? vendorOf(entry.vendor) : undefined
+    if (!vendor || !isRecord(entry)) return entry
+    const replacement = RETIRED_MODELS[vendor]?.[str(entry.model)]
+    return replacement ? { ...entry, model: replacement } : entry
+  }) as AiSettings['customEndpoints']
+}
+
 /** the same remap for media analysis; an overridden base URL may still serve the old id */
 function migrateRetiredAnalysisModels(media: AiMediaSettings): AiMediaSettings {
   const providers = { ...media.providers }
@@ -828,7 +840,7 @@ export function resolveAiSettings(stored: unknown, defaults: AiSettings): AiSett
   }
   return resolveCustomEndpoints({
     provider: settings.provider ?? defaults.provider,
-    customEndpoints: settings.customEndpoints,
+    customEndpoints: migrateRetiredAccounts(settings.customEndpoints),
     customEndpoint: settings.customEndpoint,
     // Trim before migrating: a pasted " deepseek-reasoner " must still hit
     // the retired-id remap instead of being sent to the API verbatim.

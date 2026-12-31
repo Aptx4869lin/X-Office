@@ -1,3 +1,5 @@
+import { builtInAiEnabled } from '@genoffice/ai-provider/browser'
+import { SlidersIcon } from './SlidersIcon'
 import { OPENABLE_FAMILIES } from '@genoffice/electron-utils/openable-files'
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
@@ -6,7 +8,8 @@ import type {
   PointerEvent as ReactPointerEvent,
   ReactElement,
 } from 'react'
-import logoLockup from './assets/genoffice-logo.svg'
+import logoLockup from './assets/x-office-logo.svg'
+import logoMark from './assets/x-office-mark.png'
 import { KbAskPanel } from './KbAskPanel'
 import { FileBadge } from './file-badge'
 import { placeFolderMenu } from './folder-menu-position'
@@ -1033,11 +1036,13 @@ function AccountEntry({
         aria-haspopup="dialog"
         aria-expanded={settingsOpen}
         data-tip={
-          loggedIn
-            ? email || t('loggedInGenspark')
-            : waiting
-              ? t('waitingLogin')
-              : (errorText ?? t('loginGenspark'))
+          !builtInAiEnabled()
+            ? t('settings')
+            : loggedIn
+              ? email || t('loggedInGenspark')
+              : waiting
+                ? t('waitingLogin')
+                : (errorText ?? t('loginGenspark'))
         }
         aria-label={t('settings')}
       >
@@ -1066,6 +1071,8 @@ function AccountEntry({
             </svg>
           ) : loggedIn ? (
             initial
+          ) : !builtInAiEnabled() ? (
+            <SlidersIcon className="account-avatar-person" />
           ) : (
             <PersonIcon className="account-avatar-person" />
           )}
@@ -1075,13 +1082,15 @@ function AccountEntry({
         </span>
         <span className="account-text">
           <span className="account-name">
-            {loggedIn
-              ? email
-                ? email.split('@')[0]
-                : t('loggedIn')
-              : waiting
-                ? t('waitingShort')
-                : t('login')}
+            {!builtInAiEnabled()
+              ? t('settings')
+              : loggedIn
+                ? email
+                  ? email.split('@')[0]
+                  : t('loggedIn')
+                : waiting
+                  ? t('waitingShort')
+                  : t('login')}
           </span>
           {!loggedIn && !waiting && errorText && (
             <span className="account-sub error">{errorText}</span>
@@ -3471,6 +3480,7 @@ export function Home() {
         style={sidebarWidth === null ? undefined : { width: sidebarWidth }}
       >
         <div className="sidebar-logo">
+          <img className="logo-mark" src={logoMark} alt="" />
           <img className="logo-lockup" src={logoLockup} alt="GenOffice" />
         </div>
         <nav className="sidebar-nav">

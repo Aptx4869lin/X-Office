@@ -3504,8 +3504,8 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
             <button
               className="icon-button genspark-toggle"
               type="button"
-              data-tip="Genspark"
-              aria-label="Genspark"
+              data-tip="AI"
+              aria-label="AI"
               aria-pressed={aiOpen}
               onClick={() => {
                 setPanel(undefined)

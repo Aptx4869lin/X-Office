@@ -12,7 +12,7 @@ import type {
   AiStreamRequest,
   CodexModelCatalog,
 } from '@genoffice/ai-provider'
-import type { UpdateChannel, UpdateUiState } from './update-api'
+import type { UpdateUiState } from './update-api'
 import type {
   AttachmentInfo,
   CliContext,
@@ -399,16 +399,6 @@ export interface HomeApi {
   getLanguage(): Promise<UiLanguage>
   /** switch + persist the UI language; main rebuilds its menus to match */
   setLanguage(lang: UiLanguage): Promise<void>
-  /** current update channel (persisted in userData/app-settings.json; default 'stable') */
-  getUpdateChannel(): Promise<UpdateChannel>
-  /** switch + persist the update channel; triggers an immediate update check */
-  setUpdateChannel(channel: UpdateChannel): Promise<void>
-  /** whether the launch and periodic background update checks run (default on) */
-  getAutoUpdateCheck(): Promise<boolean>
-  setAutoUpdateCheck(on: boolean): Promise<void>
-  /** background checks download quietly and install on quit instead of showing the card (default off) */
-  getSilentInstallUpdate(): Promise<boolean>
-  setSilentInstallUpdate(on: boolean): Promise<void>
   /** Genspark account status (gsk login state; to be upgraded to a signup/account system later) */
   accountStatus(): Promise<AccountStatus>
   /** start Genspark login (opens the browser; accountStatus flips to logged-in on completion); returns whether the launch succeeded */
@@ -430,7 +420,7 @@ export interface HomeApi {
   onUpdateStateChanged(handler: (state: UpdateUiState) => void): () => void
   /** whether the first-run onboarding has been completed or skipped (persisted in userData/app-settings.json) */
   onboardingSeen(): Promise<boolean>
-  /** mark onboarding done; analytics remains enabled unless separately opted out */
+  /** mark onboarding done */
   setOnboardingSeen(): Promise<boolean>
   /** tell the main process whether the onboarding is on screen: the update card stays away while it is */
   setOnboardingOnScreen?(onScreen: boolean): Promise<void>
@@ -483,10 +473,6 @@ export interface HomeApi {
   clearMcpLogs(): Promise<void>
   /** reveal the MCP log file in the file manager (created empty when missing) */
   openMcpLogFile(): Promise<void>
-  /** whether anonymous usage statistics are enabled (default true in official builds) */
-  getAnalyticsEnabled(): Promise<boolean>
-  /** persist an explicit analytics opt-in or opt-out */
-  setAnalyticsEnabled(enabled: boolean): Promise<boolean>
   /** name on comments and tracked changes; `value` is the stored override ('' = use `fallback`, the OS account) */
   getAuthorName(): Promise<AuthorNameSetting>
   getLegacyImportPrompt(): Promise<boolean>
@@ -518,15 +504,6 @@ export interface HomeApi {
   openGenTeam(): Promise<void>
   /** open the Genspark credit-usage page in the default browser */
   openCreditUsage(): Promise<void>
-  /** open the public GitHub repository in the default browser */
-  openGitHubRepo(): Promise<void>
-  /** current stargazer count of the public repo (null while offline / rate-limited) */
-  githubStars(): Promise<number | null>
-  /** whether the one-time "star us" prompt should show now (show:true also counts as shown);
-   * docOpens personalizes the card copy ("you've opened N documents") */
-  starPromptShouldShow(): Promise<StarPromptShow>
-  /** user reacted to the star prompt; 'starred' resolves it permanently */
-  starPromptAction(action: StarPromptAction): Promise<void>
   /** locally stored full cloud project list (instant; null when no store or logged out) */
   cloudProjectsCached(): Promise<CloudProjectsSnapshot | null>
   /** sync the full list from Genspark and return it (1 request when nothing changed); null when the sync failed */
@@ -572,17 +549,6 @@ export interface HomeApi {
 export interface AiCatalogEntry extends AiProviderMeta {
   /** default endpoint for fixed-endpoint providers ('' = model-dependent or user-supplied) */
   defaultBaseUrl: string
-}
-
-/** 'starred' = went to GitHub or said "already starred" (never prompt again);
- * 'later' = dismissed this time (already counted as shown by the query) */
-export type StarPromptAction = 'starred' | 'later'
-
-/** answer to starPromptShouldShow */
-export interface StarPromptShow {
-  show: boolean
-  /** lifetime documents opened — drives the personalized card title */
-  docOpens: number
 }
 
 export type CloudProjectKind = 'docs' | 'sheets' | 'slides'
@@ -736,12 +702,6 @@ export const HOME_CHANNELS = {
   folderChanged: 'home:folder-changed',
   getLanguage: 'home:get-language',
   setLanguage: 'home:set-language',
-  getUpdateChannel: 'home:get-update-channel',
-  setUpdateChannel: 'home:set-update-channel',
-  getAutoUpdateCheck: 'home:get-auto-update-check',
-  setAutoUpdateCheck: 'home:set-auto-update-check',
-  getSilentInstallUpdate: 'home:get-silent-install-update',
-  setSilentInstallUpdate: 'home:set-silent-install-update',
   accountStatus: 'home:account-status',
   accountLogin: 'home:account-login',
   accountLoginEvent: 'home:account-login-event',
@@ -774,8 +734,6 @@ export const HOME_CHANNELS = {
   getMcpLogs: 'home:get-mcp-logs',
   clearMcpLogs: 'home:clear-mcp-logs',
   openMcpLogFile: 'home:open-mcp-log-file',
-  getAnalyticsEnabled: 'home:get-analytics-enabled',
-  setAnalyticsEnabled: 'home:set-analytics-enabled',
   getAuthorName: 'home:get-author-name',
   getLegacyImportPrompt: 'home:get-legacy-import-prompt',
   setLegacyImportPrompt: 'home:set-legacy-import-prompt',
@@ -791,10 +749,6 @@ export const HOME_CHANNELS = {
   pickDefaultSaveDir: 'home:pick-default-save-dir',
   openGenTeam: 'home:open-genteam',
   openCreditUsage: 'home:open-credit-usage',
-  openGitHubRepo: 'home:open-github-repo',
-  githubStars: 'home:github-stars',
-  starPromptShouldShow: 'home:star-prompt-should-show',
-  starPromptAction: 'home:star-prompt-action',
   cloudProjects: 'home:cloud-projects',
   cloudProjectsCached: 'home:cloud-projects-cached',
   openCloudProject: 'home:open-cloud-project',

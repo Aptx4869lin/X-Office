@@ -123,3 +123,36 @@ describe('custom endpoints', () => {
     expect(next.customEndpoints!.find((e) => e.id === 'a')!.model).toBe('llama3')
   })
 })
+
+describe('further accounts of a vendor', () => {
+  const account = {
+    id: 'ep-second',
+    name: 'Claude 2',
+    vendor: 'anthropic' as const,
+    baseUrl: '',
+    apiKey: 'k2',
+    model: 'claude-opus-5-6',
+  }
+
+  it('lists the vendor models under the account name, once it has a key', () => {
+    const s = { ...defaultAiSettings(), customEndpoints: [account] }
+    const group = aiModelPickerGroups(s, false).find((g) => g.endpoint === 'ep-second')
+    expect(group?.label).toBe('Claude 2')
+    expect(group?.models[0]).toBe('claude-opus-5-6')
+    expect(group?.models).toContain('claude-sonnet-5-6')
+    const blank = { ...s, customEndpoints: [{ ...account, apiKey: '' }] }
+    expect(aiModelPickerGroups(blank, false)).toEqual([])
+  })
+
+  it('a pick switches to that account and keeps its vendor', () => {
+    const next = withAiModelSelection(
+      { ...defaultAiSettings(), customEndpoints: [account] },
+      { provider: 'custom', endpoint: 'ep-second', model: 'claude-sonnet-5-6' },
+    )
+    expect(next.providers.custom).toMatchObject({
+      apiKey: 'k2',
+      model: 'claude-sonnet-5-6',
+      profile: { vendor: 'anthropic' },
+    })
+  })
+})

@@ -257,6 +257,7 @@ export {
   notchStep,
   type ZoomWheelIntent,
 } from './wheel-zoom'
+export { AI_MODEL_PICKER_STRINGS } from './strings-ai-model-picker'
 export { AiModelPicker, type AiModelPickerBridge } from './AiModelPicker'
 export {
   aiModelPickerGroups,

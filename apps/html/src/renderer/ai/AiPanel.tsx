@@ -1325,7 +1325,7 @@ export const AiPanel = memo(function AiPanel({
       <header className="ai-panel-header">
         <span className="ai-panel-title">
           <GensparkMark size={22} />
-          Genspark
+          AI
         </span>
         <div className="ai-panel-header-actions">
           {chat.length > 0 && (

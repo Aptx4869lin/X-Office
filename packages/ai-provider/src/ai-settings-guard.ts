@@ -180,6 +180,7 @@ function sanitizeCustomEndpoints(raw: unknown): AiCustomEndpoint[] {
       ...(models && models.length > 0 ? { models } : {}),
     }
     for (const key of [
+      'vendor',
       'api',
       'apiKeyEnv',
       'headers',

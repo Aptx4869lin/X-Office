@@ -26,5 +26,8 @@ export default defineConfig({
       '@genoffice/ai-provider': resolve(here, '../ai-provider/src/index.ts'),
     },
   },
-  test: { include: ['tests/**/*.test.ts'] },
+  test: {
+    include: ['tests/**/*.test.ts'],
+    setupFiles: ['../ai-provider/tests/builtin-ai-on.setup.ts'],
+  },
 })

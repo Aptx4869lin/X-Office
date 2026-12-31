@@ -1,4 +1,5 @@
 import type { AgentMessage, AgentToolDef } from '@genoffice/agent-core'
+import { assertProviderAllowed } from './builtin-ai'
 import { withOutputCapFallback } from './output-cap'
 import { streamAnthropic } from './protocols/anthropic'
 import { streamGemini } from './protocols/gemini'
@@ -32,6 +33,7 @@ export async function streamForProvider(
   maxTokens: number,
   cb: StreamCallbacks,
 ): Promise<void> {
+  assertProviderAllowed(provider)
   const endpoint = getProviderAdapter(provider).resolveEndpoint(config)
   const { baseUrl } = endpoint
   const wireConfig = endpoint.model ? { ...config, model: endpoint.model } : config

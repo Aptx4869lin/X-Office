@@ -42,6 +42,7 @@ function profileFieldsOf(raw: Record<string, unknown>): Partial<AiCustomEndpoint
   const profile = normalizeCustomProfile(raw)
   if (!profile) return {}
   return {
+    ...(profile.vendor ? { vendor: profile.vendor } : {}),
     ...(profile.api ? { api: profile.api } : {}),
     ...(profile.apiKeyEnv ? { apiKeyEnv: profile.apiKeyEnv } : {}),
     ...(profile.headers ? { headers: profile.headers } : {}),
@@ -72,7 +73,8 @@ function normalizeEndpoints(raw: unknown): AiCustomEndpoint[] {
       : undefined
     out.push({
       id,
-      name: str(e.name),
+      // the pane normalizes on every keystroke: a trimmed end would eat the space in "My server"
+      name: typeof e.name === 'string' ? e.name.trimStart() : '',
       baseUrl: str(e.baseUrl),
       apiKey: str(e.apiKey),
       model: str(e.model),

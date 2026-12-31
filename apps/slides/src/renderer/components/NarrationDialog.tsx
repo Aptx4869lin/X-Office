@@ -4,6 +4,7 @@
  * and voiced. Exporting is a step of its own, after the script has been looked over.
  */
 import React, { useEffect, useState } from 'react'
+import { byokStrings } from '@genoffice/i18n'
 import { Dropdown } from '@genoffice/ui'
 import type { AiSettings } from '@genoffice/ai-provider'
 import type { RenderSlide } from '@genoffice/pptx-render'
@@ -88,7 +89,7 @@ export function NarrationDialog({
         focus,
         ...(mode.slide != null ? { slideIndexes: [mode.slide] } : {}),
       },
-      true,
+      narration.canVoice,
     )
     if (ok && mode.slide == null) setNarrationTarget(minutes)
     if (ok) onDone()
@@ -129,7 +130,7 @@ export function NarrationDialog({
             <VideoQuestionsAsk asked={asked} titleId={titleId} />
           ) : (
             <div className="dlg-panel">
-              <p className="narr-dlg-lead">{t('narrDlgLead')}</p>
+              {narration.canVoice && <p className="narr-dlg-lead">{t('narrDlgLead')}</p>}
               {whole && <VideoQuestionsAnswered asked={asked} />}
               <section className="dlg-group">
                 <div className="dlg-grid">
@@ -230,15 +231,17 @@ export function NarrationDialog({
                       onChange={(e) => setFocus(e.target.value)}
                     />
                   </label>
-                  <label className="dlg-field">
-                    <span className="dlg-label">{t('narrVoiceLabel')}</span>
-                    <VoicePicker narration={narration} />
-                  </label>
+                  {narration.canVoice && (
+                    <label className="dlg-field">
+                      <span className="dlg-label">{t('narrVoiceLabel')}</span>
+                      <VoicePicker narration={narration} />
+                    </label>
+                  )}
                 </div>
               </section>
               <p className="narr-dlg-note">
                 {canWrite
-                  ? `${scripted ? `${t('narrDlgReplace')} ` : ''}${t('narrDlgNote')}`
+                  ? `${scripted ? `${t('narrDlgReplace')} ` : ''}${narration.canVoice ? t('narrDlgNote') : byokStrings(lang).noVoice}`
                   : t('narrDlgNoModel')}
               </p>
             </div>

@@ -93,7 +93,7 @@ import {
   familyAliases,
   familyVerticalMetrics,
 } from '@genoffice/font-metrics'
-import { createI18n, getUiLang, normalizeLang, setUiLang } from '@genoffice/i18n'
+import { byokStrings, createI18n, getUiLang, normalizeLang, setUiLang } from '@genoffice/i18n'
 import { ProjectStore } from '@genoffice/project-store'
 import type {
   IpcMainInvokeEvent,
@@ -142,6 +142,7 @@ import {
   type GenSparkAccountStatus,
   type LegacyAiSettings,
 } from '@genoffice/ai-provider'
+import { builtInAiEnabled } from '@genoffice/ai-provider'
 import { listCodexModels, shutdownCodexAppServers } from '@genoffice/ai-provider/codex-app-server'
 import { startAiTrace } from '@genoffice/ai-provider/trace'
 import { listCustomModelsForIpc } from '@genoffice/ai-provider/custom-models'
@@ -7185,7 +7186,10 @@ const tMain = createI18n({
 type MainKey = Parameters<typeof tMain>[1]
 // a command's menuKey must be a real entry of the menu dictionary
 void (COMMANDS satisfies Record<string, { menuKey?: MainKey; planned?: true }>)
-const tm = (key: MainKey, params?: Parameters<typeof tMain>[2]) => tMain(getUiLang(), key, params)
+const tm = (key: MainKey, params?: Parameters<typeof tMain>[2]) =>
+  key === 'errGskNotLoggedIn' && !builtInAiEnabled()
+    ? byokStrings(getUiLang()).needsProvider
+    : tMain(getUiLang(), key, params)
 
 // ---- runtime configuration (paths differ when bundled into the shell) ----
 
@@ -8524,10 +8528,10 @@ export function registerAiIpc(): void {
       apiKey?: string
       baseUrl?: string
     }
-    if (!provider || provider === 'genspark') {
+    if (builtInAiEnabled() && (!provider || provider === 'genspark')) {
       return hasGskAuth() ? { ok: true } : { ok: false, error: tm('errGskNotLoggedIn') }
     }
-    return testSearchProvider(provider, String(apiKey ?? ''), String(baseUrl ?? ''))
+    return testSearchProvider(provider ?? 'genspark', String(apiKey ?? ''), String(baseUrl ?? ''))
   })
 
   // settings-UI connection test for the media provider (genspark = the gsk login state)

@@ -20,6 +20,7 @@ import {
   type AiSettings,
   type LegacyAiSettings,
   type MediaBlob,
+  builtInAiEnabled,
 } from '@genoffice/ai-provider'
 // deep imports: the package root re-exports Electron-bound modules, and this file also runs in the genoffice CLI
 import { readGeneratedImage, storeGeneratedImage } from '@genoffice/electron-utils/generated-images'
@@ -33,6 +34,8 @@ import { gskAnalyzeMedia, gskGenerateImage, hasGskAuth, type GskGenerateImageOpt
 
 export const GSK_NOT_LOGGED_IN_ERROR =
   'Genspark account is not logged in on this machine; ask the user to log in first'
+export const MEDIA_NOT_CONFIGURED_ERROR =
+  'No image or media provider is configured; ask the user to add an API key in Settings (AI Media & Search)'
 export const GSK_TOOLS_OFF_ERROR =
   'Genspark cloud tools are turned off in Settings (AI Model); enable them or configure an image provider under Settings (AI Media) to use this tool'
 
@@ -174,6 +177,7 @@ export function isLocalMediaPathAllowed(
 
 /** the Genspark route's preconditions; null when it may proceed */
 function gskGate(settings: AiSettings, notLoggedInError: string): Gate {
+  if (!builtInAiEnabled()) return { error: MEDIA_NOT_CONFIGURED_ERROR }
   if (!hasGskAuth()) return { error: notLoggedInError }
   if (!cloudToolsEnabled(settings)) return { error: GSK_TOOLS_OFF_ERROR }
   return null

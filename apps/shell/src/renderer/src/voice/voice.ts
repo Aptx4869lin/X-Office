@@ -9,7 +9,8 @@ import {
   type VoiceSpeechReport,
   type VoiceWindowApi,
 } from '../../../shared/voice-api'
-import { isLang, type Lang } from '@genoffice/i18n'
+import { builtInAiEnabled } from '@genoffice/ai-provider/browser'
+import { byokStrings, isLang, type Lang } from '@genoffice/i18n'
 import { applyDocumentLang, voiceUiStrings, windowLang } from './i18n/strings-voice-ui'
 import {
   type SpeechDecoder,
@@ -45,9 +46,11 @@ let starting = false
 let speaking = false
 let audio: { context: AudioContext; streams: MediaStream[] } | null = null
 
-let strings = voiceUiStrings(windowLang())
+let uiLang = windowLang()
+let strings = voiceUiStrings(uiLang)
 
 function applyLanguage(lang: Lang): void {
+  uiLang = lang
   strings = voiceUiStrings(lang)
   applyDocumentLang(lang)
   document.title = strings.windowTitle
@@ -171,7 +174,11 @@ async function refreshStatus(): Promise<void> {
   const status = await api.status()
   docLine.textContent = status.document?.title ?? strings.noDocument
   const first = status.notReady[0]
-  hint.textContent = first ? strings[`${first}NotReady`] : ''
+  hint.textContent = !first
+    ? ''
+    : builtInAiEnabled()
+      ? strings[`${first}NotReady`]
+      : byokStrings(uiLang).voiceGap.replace('{name}', strings[first])
 }
 
 // Spoken only while the microphone is on: a typed command gets a typed answer. Replies play through this

@@ -6,6 +6,9 @@ import { describe, expect, it } from 'vitest'
 
 const require = createRequire(import.meta.url)
 const shellRoot = resolve(import.meta.dirname, '..')
+const { version: ownVersion } = JSON.parse(
+  readFileSync(resolve(shellRoot, '../../fork/brand/version.json'), 'utf-8'),
+) as { version: string }
 const shellPackage = JSON.parse(readFileSync(resolve(shellRoot, 'package.json'), 'utf-8')) as {
   version: string
 }
@@ -121,12 +124,12 @@ describe('packaged CLI version agreement', () => {
     await config.beforePack({ electronPlatformName: 'linux' })
     expect(rebuilds).toHaveLength(1)
     expect(rebuilds[0].script.replace(/\\/g, '/').endsWith('packages/cli/build.mjs')).toBe(true)
-    expect(rebuilds[0].appVersion).toBe(shellPackage.version)
+    expect(rebuilds[0].appVersion).toBe(ownVersion)
   })
 
   it('uses the release version electron-builder injects into extraMetadata', async () => {
     const { config, rebuilds } = loadConfig({
-      baked: shellPackage.version,
+      baked: ownVersion,
       extraMetadataVersion: '0.5.149',
     })
     await config.beforePack({ electronPlatformName: 'linux' })
@@ -135,7 +138,7 @@ describe('packaged CLI version agreement', () => {
   })
 
   it('leaves an already matching bundle alone', async () => {
-    const { config, rebuilds } = loadConfig({ baked: shellPackage.version })
+    const { config, rebuilds } = loadConfig({ baked: ownVersion })
     await config.beforePack({ electronPlatformName: 'linux' })
     expect(rebuilds).toEqual([])
   })
@@ -149,7 +152,7 @@ describe('packaged CLI version agreement', () => {
   })
 
   it('packages the CLI bundle whose version the check reads', () => {
-    const { config } = loadConfig({ baked: shellPackage.version })
+    const { config } = loadConfig({ baked: ownVersion })
     const shipped = (config as unknown as { extraResources: Array<{ from: string }> })
       .extraResources
     expect(shipped.some((entry) => entry.from === CLI_BUNDLE_REL)).toBe(true)
@@ -158,7 +161,7 @@ describe('packaged CLI version agreement', () => {
 
 describe('linux sidecar architecture guard', () => {
   it('packages an x86_64 sidecar into the x64 linux targets', async () => {
-    const { config } = loadConfig({ baked: shellPackage.version, sidecarMachine: ELF_X86_64 })
+    const { config } = loadConfig({ baked: ownVersion, sidecarMachine: ELF_X86_64 })
     await config.beforePack({ electronPlatformName: 'linux' })
     const targets = config.linux?.target ?? []
     expect(targets.length).toBeGreaterThan(0)
@@ -167,7 +170,7 @@ describe('linux sidecar architecture guard', () => {
 
   it('packages an aarch64 sidecar into the arm64 linux targets', async () => {
     const { config } = loadConfig({
-      baked: shellPackage.version,
+      baked: ownVersion,
       sidecarMachine: ELF_AARCH64,
       env: { GENOFFICE_LINUX_ARM64: '1' },
     })
@@ -178,7 +181,7 @@ describe('linux sidecar architecture guard', () => {
   })
 
   it('refuses an aarch64 sidecar in an x64 package', async () => {
-    const { config } = loadConfig({ baked: shellPackage.version, sidecarMachine: ELF_AARCH64 })
+    const { config } = loadConfig({ baked: ownVersion, sidecarMachine: ELF_AARCH64 })
     await expect(config.beforePack({ electronPlatformName: 'linux' })).rejects.toThrow(
       /linux sidecar is aarch64 but this package ships x86_64/,
     )
@@ -186,7 +189,7 @@ describe('linux sidecar architecture guard', () => {
 
   it('refuses an x86_64 sidecar in an arm64 package', async () => {
     const { config } = loadConfig({
-      baked: shellPackage.version,
+      baked: ownVersion,
       sidecarMachine: ELF_X86_64,
       env: { GENOFFICE_LINUX_ARM64: '1' },
     })
@@ -196,7 +199,7 @@ describe('linux sidecar architecture guard', () => {
   })
 
   it('names the x64 sidecar candidates when the x64 source is missing', async () => {
-    const { config } = loadConfig({ baked: shellPackage.version, sidecarExists: false })
+    const { config } = loadConfig({ baked: ownVersion, sidecarExists: false })
     const message = await config.beforePack({ electronPlatformName: 'linux' }).then(
       () => '',
       (err: unknown) => (err as Error).message,
@@ -207,7 +210,7 @@ describe('linux sidecar architecture guard', () => {
 
   it('names the arm64 sidecar candidates when the arm64 source is missing', async () => {
     const { config } = loadConfig({
-      baked: shellPackage.version,
+      baked: ownVersion,
       sidecarExists: false,
       env: { GENOFFICE_LINUX_ARM64: '1' },
     })

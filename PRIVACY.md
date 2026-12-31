@@ -2,6 +2,10 @@
 
 Last updated: December 30, 2026
 
+> **X Office:** this fork has no usage analytics, no Genspark sign-in, no hosted
+> AI and no update check. The sections below about those describe the official
+> GenOffice app. AI requests go only to the providers you set up yourself.
+
 GenOffice opens, edits, and saves documents locally. Document editing does not
 upload files to GenOffice. AI features require a network connection and send
 requests only when you use them.

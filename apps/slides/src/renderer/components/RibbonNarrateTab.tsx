@@ -70,7 +70,7 @@ export function RibbonNarrateTab({
   onExportVideo: () => void
 }) {
   const { t } = useI18n()
-  const { prefs, setPrefs, voices, overview, busy } = narration
+  const { prefs, setPrefs, voices, overview, busy, canVoice } = narration
   const voiceList = voiceOptions(voices, prefs.voice, narration.ownVoice, {
     default: t('narrVoiceDefault'),
     own: t('narrVoiceOwn'),
@@ -91,7 +91,7 @@ export function RibbonNarrateTab({
         <button
           className="rb-big rb-video-ai rb-video-narrated"
           disabled={!hasDoc || !!busy}
-          data-tip={`${t('videoKindNarratedSub')} — ${t('ribbonAiCreditNote')}`}
+          data-tip={`${t(canVoice ? 'videoKindNarratedSub' : 'narrPaneTip')} — ${t('ribbonAiCreditNote')}`}
           onClick={onGenerate}
         >
           <span className="rb-big-icon">
@@ -99,7 +99,7 @@ export function RibbonNarrateTab({
               <IconAiNarratedVideo />
             </span>
           </span>
-          <span>{t('narrAiBtn')}</span>
+          <span>{t(canVoice ? 'narrAiBtn' : 'narrDlgTitle')}</span>
         </button>
         <button
           className={`rb-big ${paneOpen ? 'active' : ''}`}
@@ -112,18 +112,20 @@ export function RibbonNarrateTab({
           </span>
           <span>{t('narrPane')}</span>
         </button>
-        <button
-          className="rb-big"
-          disabled={!hasDoc || !!busy || scripted.length === 0}
-          data-tip={t('narrVoiceAllTip')}
-          // a changed voice or speed voices every slide again; otherwise only what is due
-          onClick={() => void narration.voice(scripted)}
-        >
-          <span className="rb-big-icon">
-            <Sg name="recordNarration" size={BIG} />
-          </span>
-          <span>{due.length ? t('narrVoiceDue', { n: due.length }) : t('narrVoiceAll')}</span>
-        </button>
+        {canVoice && (
+          <button
+            className="rb-big"
+            disabled={!hasDoc || !!busy || scripted.length === 0}
+            data-tip={t('narrVoiceAllTip')}
+            // a changed voice or speed voices every slide again; otherwise only what is due
+            onClick={() => void narration.voice(scripted)}
+          >
+            <span className="rb-big-icon">
+              <Sg name="recordNarration" size={BIG} />
+            </span>
+            <span>{due.length ? t('narrVoiceDue', { n: due.length }) : t('narrVoiceAll')}</span>
+          </button>
+        )}
         <div className="rb-drop-wrap">
           <button
             className={`rb-video-summary${drop === 'narrSettings' ? ' active' : ''}`}
@@ -138,7 +140,7 @@ export function RibbonNarrateTab({
               {t('narrSettings')}
               <RbCaret />
             </span>
-            <b>{[voiceName, `${prefs.speed}×`].filter(Boolean).join(' · ')}</b>
+            {canVoice && <b>{[voiceName, `${prefs.speed}×`].filter(Boolean).join(' · ')}</b>}
             <small>
               {[
                 `${t('narrPointer')}: ${t(POINTERS.find(([v]) => v === prefs.pointer)![1])}`,
@@ -153,16 +155,20 @@ export function RibbonNarrateTab({
               aria-label={t('narrSettings')}
               onMouseDown={(e) => e.stopPropagation()}
             >
-              <h4>{t('narrSettingsWho')}</h4>
-              <span>{t('narrVoiceLabel')}</span>
-              <VoicePicker narration={narration} />
-              <span>{t('narrSpeed')}</span>
-              <Segments
-                label={t('narrSpeed')}
-                value={prefs.speed}
-                options={narrationSpeeds(prefs.voice).map((v) => [v, `${v}×`] as const)}
-                onPick={(speed) => setPrefs({ speed })}
-              />
+              {canVoice && (
+                <>
+                  <h4>{t('narrSettingsWho')}</h4>
+                  <span>{t('narrVoiceLabel')}</span>
+                  <VoicePicker narration={narration} />
+                  <span>{t('narrSpeed')}</span>
+                  <Segments
+                    label={t('narrSpeed')}
+                    value={prefs.speed}
+                    options={narrationSpeeds(prefs.voice).map((v) => [v, `${v}×`] as const)}
+                    onPick={(speed) => setPrefs({ speed })}
+                  />
+                </>
+              )}
               <h4>{t('narrSettingsShow')}</h4>
               <span>{t('narrPointer')}</span>
               <Dropdown

@@ -92,7 +92,14 @@ import {
 } from '@genoffice/electron-utils'
 import { createMainProcessProxyDispatcher } from '@genoffice/electron-utils/main-proxy'
 import { fetchRemoteTable } from '@genoffice/electron-utils/remote-table'
-import { createI18n, getUiLang, type Lang, normalizeLang, setUiLang } from '@genoffice/i18n'
+import {
+  byokStrings,
+  createI18n,
+  getUiLang,
+  type Lang,
+  normalizeLang,
+  setUiLang,
+} from '@genoffice/i18n'
 import { ProjectStore } from '@genoffice/project-store'
 
 import {
@@ -116,6 +123,7 @@ import {
   type GenSparkAccountStatus,
   type LegacyAiSettings,
 } from '@genoffice/ai-provider'
+import { builtInAiEnabled } from '@genoffice/ai-provider'
 import { shutdownCodexAppServers } from '@genoffice/ai-provider/codex-app-server'
 import { decodeCsvBuffer } from '@genoffice/xlsx-gateway/gateway/csv-import'
 import type { CsvImportProgress } from '@genoffice/xlsx-gateway/gateway/csv-import'
@@ -1864,7 +1872,9 @@ const tMain = createI18n({
   },
 })
 const tm = (key: Parameters<typeof tMain>[1], params?: Parameters<typeof tMain>[2]) =>
-  tMain(getUiLang(), key, params)
+  key === 'errGskNotLoggedIn' && !builtInAiEnabled()
+    ? byokStrings(getUiLang()).needsProvider
+    : tMain(getUiLang(), key, params)
 
 const SUITE_OPENS = extensionPattern(OPENABLE_EXTENSIONS)
 

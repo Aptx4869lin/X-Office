@@ -1,0 +1,95 @@
+# Fork rules
+
+This repository is a fork of `genspark-ai/genoffice`. `main` is our version;
+`upstream` is the official repository and is fetch-only. The full guide, in
+Chinese, is `fork/i18n/README.zh.md`.
+
+## Syncing official updates
+
+When asked to sync upstream:
+
+1. Run `bash fork/sync-upstream.sh --check` to see what is new, then
+   `bash fork/sync-upstream.sh` to merge the newest release. It works on a
+   separate `sync/<version>` branch.
+2. On a conflict, keep our changes and the official update where both fit. If
+   they cannot coexist, list the choices and ask the user.
+3. Let CI pass on a pull request before the branch goes into `main` (see
+   "Testing" below). Report any failure.
+4. Merge into `main` with the official history intact. Never squash or rebase
+   a sync branch, and never discard our commits to match upstream.
+
+## Testing: on GitHub, not on this computer
+
+The full test suite is slow and heats up the user's 8 GB Mac. Push the branch
+and open a pull request into `main` of our own fork
+(`gh pr create -R Aptx4869lin/X-Office --base main`, never upstream): the `CI`
+workflow runs every check and test there. Merge once it is green. Locally, run
+only the few tests that cover the change, plus the macOS-only ones it touches.
+Building and installing the app still happens on the Mac.
+
+## Keeping future syncs easy
+
+- Put new features in new directories or new `packages/*`; keep edits to
+  official files small.
+- Do not reformat, rename or move official files.
+
+## Removed: the hosted Genspark AI
+
+Only providers the user configures may be used. The switch is
+`packages/ai-provider/src/builtin-ai.ts` and stays off. After a sync, search the
+new official code for `genspark` and `gsk`, and guard every new sign-in, credit
+or hosted-AI entry point with `builtInAiEnabled()`.
+
+The manual's official topics are never edited. `forkHelpBody()` in
+`apps/shell/src/renderer/src/i18n/help/fork-help.ts` drops what we removed as a
+topic is loaded, and `topics/fork-img` holds our own figures, retaken with
+`node fork/help-shots.cjs "<path to X Office.app>"`. If
+`apps/shell/tests/fork-help.test.ts` fails after a sync, a topic was
+restructured: adjust the rules there.
+
+## Several AI sources
+
+Settings › AI Model lists every source the user added and allows several keys
+for one vendor. The logic is in `packages/ai-provider/src/ai-sources.ts` and
+`vendor-account.ts`, the list in `AiSourcesSection.tsx`, its texts in
+`packages/i18n/src/ai-sources.ts`. It replaces the official Provider and
+Endpoint rows of that pane. A vendor's first key stays in `providers`; further
+ones are `customEndpoints` entries with a `vendor` id, resolved by that
+vendor's own adapter.
+
+## Our name: X Office
+
+- `fork/brand/` renames the product while the app is built. Keep writing
+  "GenOffice" in official files; never search and replace it there.
+- Lowercase `genoffice` (package names, the command line, `~/.genoffice`) is
+  internal and stays. So do the `GenOffice <font>` family names.
+- A line that must keep the old name takes a `// brand:keep` comment.
+- `apps/shell/tests/brand.test.ts` fails when a sync brings a new bundled font:
+  add it to `FONT_WORDS` in `fork/brand/rebrand.cjs`.
+- Windows and Linux installer scripts and the help screenshots still show the
+  old name.
+
+The app icon is `fork/brand/icon/x-office.png`. If an official update brings its
+own icon files back, run `node fork/brand/icon/make-icons.mjs`.
+
+Our version number is `version` in `fork/brand/version.json`: raise it for each
+build we install or publish. `genoffice` there is the official release we are
+based on; Settings › About shows both. `fork/sync-upstream.sh` updates it.
+
+Removed from the official app: the GitHub star prompts, the update check and its
+settings (we have no update server), and the usage statistics. `analytics.track`
+in the shell does nothing. If a sync brings any of these back, remove them again.
+
+GitHub shows `.github/README.md` as the front page, so the official `README.md`
+stays untouched. Keep it and its Chinese version `fork/i18n/X-OFFICE.zh.md` in
+step with our features. Our own documentation is English and Chinese only; add
+no other languages. The official translations in `docs/i18n` are upstream's:
+neither edit nor delete them.
+
+## Limits
+
+- Code comments and docs must be in English (CI checks this). Chinese docs go
+  under an `i18n/` directory.
+- Before any public release, replace the remaining GenOffice and Genspark names
+  and the app icon, and keep `LICENSE` and `NOTICE`.
+- Do not use code under `ee/` in production or distribute it.

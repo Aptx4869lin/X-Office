@@ -1,3 +1,4 @@
+import { assertProviderAllowed } from './builtin-ai'
 import { chatAnthropic } from './protocols/anthropic'
 import { chatGemini } from './protocols/gemini'
 import { chatOpenAiCompatible } from './protocols/openai-compatible'
@@ -28,6 +29,7 @@ export async function chatForProvider(
   // request starts.
   let endpoint: ResolvedEndpoint
   try {
+    assertProviderAllowed(provider)
     endpoint = getProviderAdapter(provider).resolveEndpoint(config)
   } catch (e) {
     return { ok: false as const, error: e instanceof Error ? e.message : String(e) }

@@ -197,6 +197,7 @@ export function NarrationPane({
         <ScriptTools
           playing={playing != null}
           canListen={view?.audioMs != null}
+          canVoice={narration.canVoice}
           staleCount={staleCount}
           working={working}
           canWrite={canWrite}
@@ -230,7 +231,7 @@ export function NarrationPane({
               n={i + 1}
               text={r.text}
               on={on === i}
-              stale={r.stale !== false}
+              stale={narration.canVoice && r.stale !== false}
               playing={playing === i}
               working={working}
               startMs={r.startMs}
@@ -310,14 +311,16 @@ export function NarrationPane({
                   ▶
                 </button>
               )}
-              <button
-                disabled={working || view?.audioMs == null}
-                data-tip={t('narrRevoice')}
-                aria-label={t('narrRevoice')}
-                onClick={() => void narration.voice([slideIndex], [i])}
-              >
-                ↻
-              </button>
+              {narration.canVoice && (
+                <button
+                  disabled={working || view?.audioMs == null}
+                  data-tip={t('narrRevoice')}
+                  aria-label={t('narrRevoice')}
+                  onClick={() => void narration.voice([slideIndex], [i])}
+                >
+                  ↻
+                </button>
+              )}
               <button
                 disabled={working}
                 data-tip={t('narrDelete')}

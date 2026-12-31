@@ -12,6 +12,7 @@
 // this existed, so a pre-profile settings file needs no migration and no
 // behavior change.
 import { modelHasFixedSampling } from './model-heuristics'
+import { vendorOf } from './vendor-account'
 import { appendPath, normalizeBaseUrl, stripTrailingV1 } from './url-compose'
 import type {
   AiCustomCompat,
@@ -168,6 +169,8 @@ export function normalizeCustomProfile(raw: unknown): AiCustomProfile | undefine
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return undefined
   const src = raw as Record<string, unknown>
   const out: AiCustomProfile = {}
+  const vendor = vendorOf(src.vendor)
+  if (vendor) out.vendor = vendor
   if (typeof src.api === 'string' && CUSTOM_PROTOCOLS.has(src.api.trim())) {
     out.api = src.api.trim() as AiCustomProtocol
   }

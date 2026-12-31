@@ -277,12 +277,12 @@ export const Ribbon = memo(function Ribbon(p: Props) {
                 <span className="rb-big-icon">
                   <GensparkMark size={26} />
                 </span>
-                <span>Genspark</span>
+                <span>AI</span>
               </button>
               <button
                 type="button"
                 className={`rb-big-split-caret${pop === 'ai' || pop === 'theme' ? ' active' : ''}`}
-                aria-label="Genspark"
+                aria-label="AI"
                 aria-haspopup="menu"
                 aria-expanded={pop === 'ai' || pop === 'theme'}
                 disabled={off}
@@ -295,7 +295,7 @@ export const Ribbon = memo(function Ribbon(p: Props) {
                 <div
                   className="rb-menu layout-menu rb-icon-menu rb-ai-menu"
                   role="menu"
-                  aria-label="Genspark"
+                  aria-label="AI"
                 >
                   <button
                     type="button"

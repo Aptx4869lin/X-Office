@@ -136,6 +136,12 @@ body.vib .home {
   margin-bottom: 20px;
 }
 
+.logo-mark {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
 .logo-lockup {
   display: block;
   height: 28px;
