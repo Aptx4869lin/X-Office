@@ -65,6 +65,14 @@ vendor's own adapter.
 The app icon is `fork/brand/icon/x-office.png`. If an official update brings its
 own icon files back, run `node fork/brand/icon/make-icons.mjs`.
 
+Our version number is `version` in `fork/brand/version.json`: raise it for each
+build we install or publish. `genoffice` there is the official release we are
+based on; Settings › About shows both. `fork/sync-upstream.sh` updates it.
+
+Removed from the official app: the GitHub star prompts, the update check and its
+settings (we have no update server), and the usage statistics. `analytics.track`
+in the shell does nothing. If a sync brings any of these back, remove them again.
+
 GitHub shows `.github/README.md` as the front page, so the official `README.md`
 stays untouched. Keep it and its Chinese version `fork/i18n/X-OFFICE.zh.md` in
 step with our features. Our own documentation is English and Chinese only; add

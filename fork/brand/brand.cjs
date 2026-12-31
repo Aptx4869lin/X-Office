@@ -2,6 +2,7 @@
 const { existsSync, readFileSync, writeFileSync } = require('node:fs')
 const { join } = require('node:path')
 const { PRODUCT_NAME, rebrand } = require('./rebrand.cjs')
+const { version } = require('./version.json')
 
 const APP_ID = 'app.xoffice.desktop'
 
@@ -27,10 +28,11 @@ function rebrandCopiedFiles(resourcesDir) {
   }
 }
 
-/** electron-builder config: name, app id, permission texts and the copied files. */
+/** electron-builder config: name, version, app id, permission texts and the copied files. */
 function brandBuilderConfig(config) {
   rebrandValues(config)
   config.appId = APP_ID
+  config.extraMetadata = { version, ...config.extraMetadata }
   const { afterPack } = config
   config.afterPack = async (context) => {
     if (afterPack) await afterPack(context)

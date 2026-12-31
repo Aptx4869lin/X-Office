@@ -69,9 +69,19 @@ if ! git merge --no-ff --no-stat -m "Merge upstream GenOffice $name" "$ref"; the
   echo "Conflicts to resolve:"
   git diff --name-only --diff-filter=U | sed 's/^/  /'
   echo "Edit them, then run: git add <files> && git commit"
+  echo "Also set \"genoffice\" in fork/brand/version.json to the new release."
   echo "To give up:          git merge --abort && git switch main && git branch -D $branch"
   exit 2
 fi
+
+case "$name" in
+  v*)
+    # Settings › About names the release we are based on
+    sed -i.bak "s/\"genoffice\": \"[^\"]*\"/\"genoffice\": \"${name#v}\"/" fork/brand/version.json
+    rm -f fork/brand/version.json.bak
+    git diff --quiet || git commit -q -m "Record GenOffice $name as our base" fork/brand/version.json
+    ;;
+esac
 
 echo
 echo "Merged on $branch. Next:"

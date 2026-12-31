@@ -697,6 +697,8 @@ export function setUpdateCheckInvoker(invoke: (() => void) | null): void {
 export function checkUpdatesMenuItem(labels: AppMenuLabels): MenuItemConstructorOptions {
   return {
     label: labels.checkUpdates,
+    // hidden without an update check: this fork has no update server
+    visible: updateCheckInvoker !== null,
     click: () => updateCheckInvoker?.(),
   }
 }

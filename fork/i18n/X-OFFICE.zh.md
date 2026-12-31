@@ -13,6 +13,7 @@ X Office 是开源项目 [GenOffice](https://github.com/genspark-ai/genoffice) �
 
 - **只用你自己的 AI。** 去掉了自带的 Genspark AI 和登录。对话、生图、媒体解析、联网搜索和语音，都用你自己设置的服务。
 - **可以放多个 AI 源。** 数量不限，同一家可以加多个 Key，也可以加自建服务器。在设置里或任何编辑器的 AI 面板里都能切换。
+- **不统计使用情况。** 去掉了使用统计、求 Star 的提示和检查更新。
 - **自己的名字和图标。** 第一次打开时，会接管已安装的 GenOffice 的设置和文稿文件夹。
 
 其他功能和 GenOffice 一样，介绍见[官方说明](../../docs/i18n/README.zh-CN.md)。命令行工具仍叫 `genoffice`。

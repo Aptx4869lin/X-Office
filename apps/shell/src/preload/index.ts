@@ -359,34 +359,6 @@ const homeApi: HomeApi = {
     if (!isUiLanguage(lang)) throw new Error('Invalid language.')
     await ipcRenderer.invoke(HOME_CHANNELS.setLanguage, lang)
   },
-  async getUpdateChannel() {
-    const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.getUpdateChannel)
-    return result === 'beta' ? 'beta' : 'stable'
-  },
-  async setUpdateChannel(channel) {
-    // validated inline: a runtime import from ../shared/update-api would be
-    // shared with the update.ts preload entry and get split into a chunk,
-    // which sandboxed preload scripts cannot load (window.aiOffice would
-    // silently disappear). Preload entries must stay single-file bundles.
-    if (channel !== 'stable' && channel !== 'beta') throw new Error('Invalid update channel.')
-    await ipcRenderer.invoke(HOME_CHANNELS.setUpdateChannel, channel)
-  },
-  async getAutoUpdateCheck() {
-    const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.getAutoUpdateCheck)
-    return result !== false
-  },
-  async setAutoUpdateCheck(on) {
-    if (typeof on !== 'boolean') throw new Error('Invalid update check setting.')
-    await ipcRenderer.invoke(HOME_CHANNELS.setAutoUpdateCheck, on)
-  },
-  async getSilentInstallUpdate() {
-    const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.getSilentInstallUpdate)
-    return result === true
-  },
-  async setSilentInstallUpdate(on) {
-    if (typeof on !== 'boolean') throw new Error('Invalid silent install setting.')
-    await ipcRenderer.invoke(HOME_CHANNELS.setSilentInstallUpdate, on)
-  },
   async accountStatus() {
     const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.accountStatus)
     return (result ?? { loggedIn: false }) as AccountStatus
@@ -591,15 +563,6 @@ const homeApi: HomeApi = {
   async openMcpLogFile() {
     await ipcRenderer.invoke(HOME_CHANNELS.openMcpLogFile)
   },
-  async getAnalyticsEnabled() {
-    const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.getAnalyticsEnabled)
-    return result !== false
-  },
-  async setAnalyticsEnabled(enabled) {
-    if (typeof enabled !== 'boolean') throw new Error('Invalid analytics consent.')
-    const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.setAnalyticsEnabled, enabled)
-    return result === true
-  },
   async getLegacyImportPrompt() {
     return (await ipcRenderer.invoke(HOME_CHANNELS.getLegacyImportPrompt)) !== false
   },
@@ -659,26 +622,6 @@ const homeApi: HomeApi = {
   },
   async openCreditUsage() {
     await ipcRenderer.invoke(HOME_CHANNELS.openCreditUsage)
-  },
-  async openGitHubRepo() {
-    await ipcRenderer.invoke(HOME_CHANNELS.openGitHubRepo)
-  },
-  async githubStars() {
-    const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.githubStars)
-    return typeof result === 'number' && Number.isFinite(result) ? result : null
-  },
-  async starPromptShouldShow() {
-    const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.starPromptShouldShow)
-    const raw = (result ?? {}) as { show?: unknown; docOpens?: unknown }
-    return {
-      show: raw.show === true,
-      docOpens:
-        typeof raw.docOpens === 'number' && Number.isFinite(raw.docOpens) ? raw.docOpens : 0,
-    }
-  },
-  async starPromptAction(action) {
-    if (action !== 'starred' && action !== 'later') throw new Error('Invalid star prompt action.')
-    await ipcRenderer.invoke(HOME_CHANNELS.starPromptAction, action)
   },
   async cloudProjectsCached() {
     const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.cloudProjectsCached)
