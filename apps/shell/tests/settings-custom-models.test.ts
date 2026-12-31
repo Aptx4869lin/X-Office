@@ -212,8 +212,13 @@ async function pickModel(model: string): Promise<void> {
   await click(option!)
 }
 
+/** use the listed source of this provider, or add one */
 async function pickProvider(label: string): Promise<void> {
-  await click(picker('Provider')!)
+  const source = host.querySelector<HTMLButtonElement>(
+    `[data-source^="${label.toLowerCase()}"] .set-ai-source-pick`,
+  )
+  if (source) return click(source)
+  await click(picker('Add AI source')!)
   const option = Array.from(
     host.querySelectorAll<HTMLButtonElement>('.gs-dd-pop [role="option"]'),
   ).find((button) => button.textContent?.includes(label))
@@ -424,7 +429,7 @@ describe('scope', () => {
   })
 
   it('probes as soon as the provider dropdown switches to the endpoint', async () => {
-    installApi(storedSettings({ provider: 'genspark' }))
+    installApi(resolveCustomEndpoints(storedSettings({ provider: 'genspark' })))
     await openAiPane()
     await tick()
     expect(calls).toEqual([])

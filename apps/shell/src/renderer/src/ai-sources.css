@@ -1,0 +1,65 @@
+/* AI Model pane: the list of configured AI sources */
+.set-ai-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 8px;
+}
+.set-ai-source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 0;
+  border-radius: 8px;
+}
+.set-ai-source:hover,
+.set-ai-source.active {
+  background: var(--color-bg-subtle);
+}
+.set-ai-source-pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+}
+.set-ai-source-pick:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: -2px;
+}
+.set-ai-source-name {
+  flex-shrink: 0;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.set-ai-source-model {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.set-ai-source-state {
+  flex-shrink: 0;
+  color: var(--success);
+  font-size: 12px;
+}
+.set-dialog .set-ai-source .set-btn {
+  flex-shrink: 0;
+  background: none;
+  color: var(--text-secondary);
+}

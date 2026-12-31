@@ -108,6 +108,8 @@ export interface AiCustomModelProfile {
  * vendor switches, and a per-model capability list.
  */
 export interface AiCustomProfile {
+  /** set on a further account of a catalog vendor: requests go out exactly as that vendor's own (./vendor-account.ts) */
+  vendor?: AiProviderId | undefined
   /** wire protocol; absent means 'openai-compatible' (the pre-profile shape) */
   api?: AiCustomProtocol | undefined
   /**

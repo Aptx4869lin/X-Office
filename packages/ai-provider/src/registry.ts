@@ -18,6 +18,7 @@ export {
   modelHasFixedSampling,
   modelLacksVision,
 } from './model-heuristics'
+import { resolveVendorAccount, vendorOf } from './vendor-account'
 
 /** Wire protocols every provider maps onto, including the official Codex app-server bridge. */
 export type AiProtocol =
@@ -363,6 +364,8 @@ export const AI_PROVIDER_ADAPTERS: Record<AiProviderId, ProviderAdapter> = {
     meta: metaOf('custom'),
     capabilities: { auth: 'api-key', vision: true },
     resolveEndpoint(config) {
+      const vendor = vendorOf(config.profile?.vendor)
+      if (vendor) return resolveVendorAccount(getProviderAdapter(vendor), config)
       if (!config.baseUrl) throw new Error('A custom provider requires a Base URL')
       const profile = normalizeCustomProfile(config.profile)
       // Resolve against the id the user configured: an alias rewrites the wire

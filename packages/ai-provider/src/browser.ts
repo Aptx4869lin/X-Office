@@ -29,6 +29,9 @@ export {
   selectCustomEndpoint,
   upsertCustomEndpoint,
 } from './custom-endpoints'
+export { addAiSource, listAiSources, removeAiSource, selectAiSource } from './ai-sources'
+export type { AiSource } from './ai-sources'
+export { vendorOf } from './vendor-account'
 export {
   AI_CUSTOM_PROTOCOLS,
   declaredModelProfile,

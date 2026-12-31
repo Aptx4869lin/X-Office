@@ -81,9 +81,8 @@ async function drive(
 ) {
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.locator('.set-nav-item').filter({ hasText: 'AI Model' }).click()
-  await page.getByRole('button', { name: 'Provider', exact: true }).click()
+  await page.getByRole('button', { name: 'Add AI source', exact: true }).click()
   await page.getByRole('option', { name: 'Custom', exact: true }).click()
-  await page.getByRole('button', { name: 'Add endpoint', exact: true }).click()
   await page.locator('#set-ai-base-url').fill(base)
   await page.getByLabel('API Key', { exact: true }).fill('local-key')
   if (protocol !== 'openai-compatible') {

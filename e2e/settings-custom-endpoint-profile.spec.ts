@@ -12,14 +12,15 @@ import { closeAndSaveVideo, launchShell, screenshotPath } from './helpers'
 
 const BASE_URL = 'https://gw.example.com/v1'
 
-/** Open Settings → AI Model and select the Custom provider. */
-async function openCustomProvider(page: import('@playwright/test').Page) {
+/** Open Settings → AI Model, and add a Custom source unless one is stored already. */
+async function openCustomProvider(page: import('@playwright/test').Page, add = true) {
   // the star prompt re-appears on later launches and would swallow the first click
   const starred = page.getByRole('button', { name: 'Already starred', exact: true })
   if (await starred.isVisible().catch(() => false)) await starred.click()
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.locator('.set-nav-item').filter({ hasText: 'AI Model' }).click()
-  await page.getByRole('button', { name: 'Provider', exact: true }).click()
+  if (!add) return
+  await page.getByRole('button', { name: 'Add AI source', exact: true }).click()
   await page.getByRole('option', { name: 'Custom', exact: true }).click()
 }
 
@@ -33,8 +34,6 @@ test('a custom endpoint carries a full declarative profile through save and rela
   try {
     await openCustomProvider(page)
 
-    // a fresh settings file has no endpoint yet: the profile pane appears with one
-    await page.getByRole('button', { name: 'Add endpoint', exact: true }).click()
     await page.locator('#set-ai-base-url').fill(BASE_URL)
     await page.locator('#set-ai-model').fill('step-3.7-flash')
 
@@ -114,7 +113,7 @@ test('a custom endpoint carries a full declarative profile through save and rela
     videoDir: 'settings-endpoint-profile-reload',
   })
   try {
-    await openCustomProvider(again.page)
+    await openCustomProvider(again.page, false)
     await expect(again.page.getByRole('button', { name: 'API protocol', exact: true })).toHaveText(
       'Anthropic Messages',
     )
@@ -136,7 +135,6 @@ test('a malformed header line is refused and the reason is shown', async () => {
   const { page } = launched
   try {
     await openCustomProvider(page)
-    await page.getByRole('button', { name: 'Add endpoint', exact: true }).click()
     await page.locator('#set-ai-base-url').fill(BASE_URL)
     await page.locator('#set-ai-model').fill('m')
 

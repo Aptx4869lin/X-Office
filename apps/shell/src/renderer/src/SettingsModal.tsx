@@ -40,9 +40,8 @@ import {
   clampMaxOutputTokens,
   customEndpointLabel,
   newCustomEndpointId,
-  removeCustomEndpoint,
-  selectCustomEndpoint,
   upsertCustomEndpoint,
+  vendorOf,
   AI_CUSTOM_PROTOCOLS,
   AI_WATCHDOG_MAX_TIMEOUT_MS,
 } from '@genoffice/ai-provider/browser'
@@ -69,6 +68,7 @@ import type {
   UiTheme,
 } from '../../shared/home-api'
 import { ProviderLogo } from './provider-logos'
+import { AiSourcesSection } from './AiSourcesSection'
 import { IntegrationsPane, skillUpdateDue } from './IntegrationsPane'
 import { VoiceSettingsSection } from './voice/shell-entry'
 import { FoundSkills } from './FoundSkills'
@@ -519,6 +519,12 @@ function AiModelPane({ t }: { t: TFunc }) {
     }
   }, [refreshCodexModels])
 
+  /** a further account of a vendor behaves like that vendor, not like a server of the user's */
+  const accountVendor =
+    settings?.provider === 'custom'
+      ? vendorOf(settings.providers.custom?.profile?.vendor)
+      : undefined
+
   // A user-hosted endpoint gets the same live model list as Codex, asked of the
   // endpoint itself. Keyed on the catalog's `needsBaseUrl` flag rather than on
   // the literal 'custom' id, so it follows the slot rather than the name, and
@@ -527,7 +533,9 @@ function AiModelPane({ t }: { t: TFunc }) {
   // `liveModels` (OpenRouter) join in at their default address, their shipped
   // list standing in until the catalog answers.
   const liveEntry = catalog.find(
-    (entry) => entry.id === settings?.provider && (entry.needsBaseUrl || entry.liveModels),
+    (entry) =>
+      entry.id === (accountVendor ?? settings?.provider) &&
+      (entry.needsBaseUrl || entry.liveModels),
   )
   const endpointProvider = liveEntry?.id
   const endpointConfig = settings ? settings.providers[settings.provider] : undefined
@@ -614,7 +622,7 @@ function AiModelPane({ t }: { t: TFunc }) {
 
   if (!settings) return null
   const provider = settings.provider
-  const meta = catalog.find((c) => c.id === provider)
+  const meta = catalog.find((c) => c.id === (accountVendor ?? provider))
   const config = settings.providers[provider] ?? {
     apiKey: '',
     model: meta?.defaultModel ?? '',
@@ -629,7 +637,7 @@ function AiModelPane({ t }: { t: TFunc }) {
     setSaved(false)
     setTestResult(null)
   }
-  const endpoint = meta?.needsBaseUrl ? activeCustomEndpoint(settings) : undefined
+  const endpoint = provider === 'custom' ? activeCustomEndpoint(settings) : undefined
   /** Patch the active endpoint's declarative profile (protocol, headers, timeouts, switches). */
   const updateEndpointProfile = (patch: Partial<AiCustomEndpoint>) => {
     if (!endpoint) return
@@ -670,7 +678,7 @@ function AiModelPane({ t }: { t: TFunc }) {
   // default instead of showing an unsendable level as selected
   const thinkingValue = thinkingLevels.find((level) => level === storedThinking) ?? ''
   const updateConfig = (patch: Partial<typeof config>) => {
-    if (meta?.needsBaseUrl) {
+    if (provider === 'custom') {
       // the slot mirrors the active endpoint, so the edit lands on the endpoint
       const base = endpoint ?? {
         id: newCustomEndpointId(),
@@ -689,28 +697,9 @@ function AiModelPane({ t }: { t: TFunc }) {
     }
     touch()
   }
-  const addEndpoint = () => {
-    setSettings(
-      upsertCustomEndpoint(
-        settings,
-        { id: newCustomEndpointId(), name: '', baseUrl: '', apiKey: '', model: '' },
-        true,
-      ),
-    )
-    touch()
-  }
   const renameEndpoint = (name: string) => {
     if (!endpoint) return
     setSettings(upsertCustomEndpoint(settings, { ...endpoint, name }))
-    touch()
-  }
-  const pickEndpoint = (id: string) => {
-    setSettings(selectCustomEndpoint(settings, id))
-    touch()
-  }
-  const deleteEndpoint = () => {
-    if (!endpoint) return
-    setSettings(removeCustomEndpoint(settings, endpoint.id))
     touch()
   }
   /**
@@ -734,18 +723,14 @@ function AiModelPane({ t }: { t: TFunc }) {
     setSettings({ ...settings, maxOutputTokens: next })
     touch()
   }
-  const selectProvider = (id: AiSettings['provider']) => {
-    // cloud tools cannot be off with genspark (chat runs through gsk anyway)
-    setSettings({
-      ...settings,
-      provider: id,
-      ...(id === 'genspark' ? { gskToolsEnabled: true } : {}),
-    })
-    touch()
-  }
   const save = () => {
     let toSave = settings
-    if (endpoint && listedForRef.current && listedForRef.current === endpoint.baseUrl) {
+    if (
+      endpoint &&
+      !accountVendor &&
+      listedForRef.current &&
+      listedForRef.current === endpoint.baseUrl
+    ) {
       const live = (meta?.models ?? []).filter((m) => m !== endpoint.model)
       // The probe's capability facts refresh the cache beside the id list —
       // never the user's declarations, which stay exactly as typed. A model
@@ -817,27 +802,14 @@ function AiModelPane({ t }: { t: TFunc }) {
           </button>
         </div>
       </div>
-      <div className="set-field">
-        <div className="set-field-text">
-          <label className="set-field-label">{t('setAiProvider')}</label>
-        </div>
-        <Dropdown
-          className="set-dd"
-          value={provider}
-          ariaLabel={t('setAiProvider')}
-          options={catalog.map((c) => ({
-            value: c.id,
-            label: c.label,
-            render: (
-              <>
-                <ProviderLogo id={c.id} />
-                {c.label}
-              </>
-            ),
-          }))}
-          onPick={(v) => selectProvider(v as AiSettings['provider'])}
-        />
-      </div>
+      <AiSourcesSection
+        settings={settings}
+        catalog={catalog}
+        onChange={(next) => {
+          setSettings(next)
+          touch()
+        }}
+      />
       <div className="set-field-desc set-ai-note">
         {isGenspark
           ? t('setAiGensparkHint')
@@ -847,57 +819,23 @@ function AiModelPane({ t }: { t: TFunc }) {
               ? t('setAiByokNote')
               : byokStrings(lang).chatNote}
       </div>
-      {meta?.needsBaseUrl && (
-        <>
-          <div className="set-field">
-            <div className="set-field-text">
-              <div className="set-field-stack">
-                <label className="set-field-label">{t('setAiEndpoint')}</label>
-                <div className="set-field-desc">{t('setAiEndpointHint')}</div>
-              </div>
-            </div>
-            <div className="set-ai-endpoint-row">
-              {endpoint && (
-                <Dropdown
-                  className="set-dd"
-                  value={endpoint.id}
-                  ariaLabel={t('setAiEndpoint')}
-                  options={(settings.customEndpoints ?? []).map((e) => ({
-                    value: e.id,
-                    label: customEndpointLabel(e, meta.label),
-                  }))}
-                  onPick={pickEndpoint}
-                />
-              )}
-              <button className="set-btn" type="button" onClick={addEndpoint}>
-                {t('setAiEndpointAdd')}
-              </button>
-              {endpoint && (
-                <button className="set-btn" type="button" onClick={deleteEndpoint}>
-                  {t('setAiEndpointRemove')}
-                </button>
-              )}
-            </div>
+      {endpoint && (
+        <div className="set-field">
+          <div className="set-field-text">
+            <label className="set-field-label" htmlFor="set-ai-endpoint-name">
+              {t('setAiEndpointName')}
+            </label>
           </div>
-          {endpoint && (
-            <div className="set-field">
-              <div className="set-field-text">
-                <label className="set-field-label" htmlFor="set-ai-endpoint-name">
-                  {t('setAiEndpointName')}
-                </label>
-              </div>
-              <input
-                id="set-ai-endpoint-name"
-                className="set-input"
-                type="text"
-                value={endpoint.name}
-                placeholder={customEndpointLabel(endpoint, meta.label)}
-                spellCheck={false}
-                onChange={(e) => renameEndpoint(e.target.value)}
-              />
-            </div>
-          )}
-        </>
+          <input
+            id="set-ai-endpoint-name"
+            className="set-input"
+            type="text"
+            value={endpoint.name}
+            placeholder={customEndpointLabel(endpoint, meta?.label ?? '')}
+            spellCheck={false}
+            onChange={(e) => renameEndpoint(e.target.value)}
+          />
+        </div>
       )}
       <div className="set-field">
         <div className="set-field-text">
@@ -1019,7 +957,7 @@ function AiModelPane({ t }: { t: TFunc }) {
             />
           </div>
 
-          {endpoint && (
+          {endpoint && !accountVendor && (
             <>
               <div className="set-field">
                 <div className="set-field-text">

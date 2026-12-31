@@ -55,6 +55,9 @@ export {
   resolveCustomProfile,
 } from './custom-profile'
 export type { ResolvedCustomProfile } from './custom-profile'
+export { addAiSource, listAiSources, removeAiSource, selectAiSource } from './ai-sources'
+export type { AiSource } from './ai-sources'
+export { vendorOf } from './vendor-account'
 export { builtInAiEnabled, setBuiltInAiForTests, withoutBuiltInAi } from './builtin-ai'
 export { resolveProfileCredential } from './credential-env'
 export type { EnvLookup } from './credential-env'
