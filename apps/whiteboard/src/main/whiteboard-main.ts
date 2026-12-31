@@ -11,6 +11,7 @@ import {
 import { randomUUID } from 'node:crypto'
 import { mkdir, open, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, join } from 'node:path'
+import { registerAttachmentsIpc } from '@genoffice/attachments/main'
 import {
   atomicWriteFile,
   recoveryCopyDiskNewer,
@@ -559,6 +560,7 @@ function activeSession(wc: WebContents): Session {
 
 export function registerWhiteboardIpc(): void {
   setInterval(() => void backUpWhiteboards(), RECOVERY_INTERVAL_MS).unref()
+  registerAttachmentsIpc((wcId) => [sessions.get(wcId)?.path])
   ipcMain.handle(ipc.load, async ({ sender, senderFrame }) => {
     if (senderFrame !== sender.mainFrame) throw new Error('Invalid whiteboard frame.')
     const session = activeSession(sender)

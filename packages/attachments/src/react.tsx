@@ -10,42 +10,50 @@ import {
   type AttachedPicture,
   type AttachedPicturesState,
 } from '@genoffice/ui'
-import type { AttachedFile, AttachmentAddResult } from '../../shared/attachments'
-import { attachedFileStrings } from './attached-file-strings'
-import './attached-files.css'
+import {
+  addGivenFiles,
+  ATTACHMENT_IMAGE_EXTS,
+  joinAttachments,
+  type AttachmentAddResult,
+  type AttachmentMeta,
+  type AttachmentsApi,
+} from './index'
+import { attachmentStrings } from './strings'
+import './attachments.css'
 
-const translate = createI18n(attachedFileStrings)
+const translate = createI18n(attachmentStrings)
+
+const PICTURES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp'])
+
+const fileOf = (base64: string, name: string, type: string) =>
+  new File([Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))], name, { type })
 
 /** What a message carries besides its text. */
 export interface MessageAttachments {
   pictures: readonly AttachedPicture[]
-  files: readonly AttachedFile[]
+  files: readonly AttachmentMeta[]
 }
 
 export const NO_ATTACHMENTS: MessageAttachments = { pictures: [], files: [] }
 
-const joined = (a: readonly AttachedFile[], b: readonly AttachedFile[]): AttachedFile[] => {
-  const seen = new Set(a.map((file) => file.path))
-  return [...a, ...b.filter((file) => !seen.has(file.path))]
-}
-
 /** The attachments of a stored message that can still be named by their path. */
-export const storedFiles = (stored: ChatMessage['attachments'] = []): AttachedFile[] =>
+export const storedFiles = (stored: ChatMessage['attachments'] = []): AttachmentMeta[] =>
   stored.flatMap(({ path, name, ext, sizeBytes }) =>
     path ? [{ path, name, ext: ext ?? '', sizeBytes: sizeBytes ?? 0 }] : [],
   )
 
 /** The files of the message being written, and those already sent in this chat. */
-export function useAttachedFiles(pictures: AttachedPicturesState) {
-  const [files, setFiles] = useState<readonly AttachedFile[]>([])
+export function useAttachedFiles(api: AttachmentsApi, pictures: AttachedPicturesState) {
+  const [files, setFiles] = useState<readonly AttachmentMeta[]>([])
   const [notice, setNotice] = useState('')
+  const [adding, setAdding] = useState(0)
   const [dragOver, setDragOver] = useState(false)
   const now = useRef(files)
   /** the assistant can read these for the rest of the chat, by their place in the list */
-  const sent = useRef<readonly AttachedFile[]>([])
+  const sent = useRef<readonly AttachmentMeta[]>([])
   // bumped by New chat: files still being checked then belong to no message
   const round = useRef(0)
-  const set = (next: readonly AttachedFile[]) => {
+  const set = (next: readonly AttachmentMeta[]) => {
     now.current = next
     setFiles(next)
   }
@@ -53,42 +61,49 @@ export function useAttachedFiles(pictures: AttachedPicturesState) {
   const add = async (request: Promise<AttachmentAddResult | null>) => {
     const started = round.current
     setNotice('')
+    setAdding((count) => count + 1)
     try {
       const result = await request
       if (!result || started !== round.current) return
-      set(joined(now.current, result.files))
-      setNotice(result.rejected.join(' '))
-      if (result.pictures.length > 0) {
-        pictures.paste(
-          result.pictures.map(
-            ({ name, mime, bytes }) =>
-              new File([bytes as Uint8Array<ArrayBuffer>], name, { type: mime }),
-          ),
-        )
+      const isPicture = (file: AttachmentMeta) => ATTACHMENT_IMAGE_EXTS.has(file.ext)
+      set(
+        joinAttachments(
+          now.current,
+          result.accepted.filter((file) => !isPicture(file)),
+        ),
+      )
+      const problems = [...result.rejected]
+      const drawn: File[] = []
+      for (const { path, name } of result.accepted.filter(isPicture)) {
+        const image = await api.readAttachmentImage(path)
+        if (image.ok && image.base64) drawn.push(fileOf(image.base64, name, image.mime ?? ''))
+        else problems.push(image.error ?? name)
       }
+      if (started !== round.current) return
+      setNotice(problems.join(' '))
+      if (drawn.length > 0) pictures.paste(drawn)
     } catch (err) {
       setNotice(err instanceof Error ? err.message : String(err))
+    } finally {
+      setAdding((count) => count - 1)
     }
   }
 
-  /** pictures join the pasted ones, everything else is attached by its path */
+  /** a picture goes straight into the message, everything else through the main process */
   const addFiles = (given: File[]) => {
-    const paths: string[] = []
-    const others: File[] = []
-    for (const file of given) {
-      const path = file.type.startsWith('image/') ? '' : window.markdownApi.getPathForFile(file)
-      if (path) paths.push(path)
-      else others.push(file)
-    }
-    if (others.length > 0) pictures.paste(others)
-    if (paths.length > 0) void add(window.markdownApi.addAttachments(paths))
+    const drawn = given.filter((file) => PICTURES.has(file.type))
+    const others = given.filter((file) => !PICTURES.has(file.type))
+    if (drawn.length > 0) pictures.paste(drawn)
+    if (others.length > 0) void add(addGivenFiles(api, others))
   }
 
   return {
     files,
     notice,
+    /** files are still being looked at: the message waits for them */
+    adding: adding > 0,
     dragOver,
-    pick: () => void add(window.markdownApi.pickAttachments()),
+    pick: () => void add(api.pickAttachments()),
     paste: addFiles,
     remove: (path: string) => {
       set(now.current.filter((file) => file.path !== path))
@@ -101,9 +116,13 @@ export function useAttachedFiles(pictures: AttachedPicturesState) {
       setNotice('')
       return { pictures: pictures.take(), files: taken }
     },
+    /** back into an empty box, for a message that was stopped before its reply */
+    putBack: (back: readonly AttachmentMeta[]) => {
+      if (now.current.length === 0) set(back)
+    },
     /** a message with these files is in the chat: from here on they can be read */
-    markSent: (gone: readonly AttachedFile[]) => {
-      sent.current = joined(sent.current, gone)
+    markSent: (gone: readonly AttachmentMeta[]) => {
+      sent.current = joinAttachments(sent.current, gone)
     },
     readable: () => sent.current,
     reset: () => {
@@ -134,15 +153,20 @@ export function useAttachedFiles(pictures: AttachedPicturesState) {
 }
 
 export function createAttachedFilesSkill(
-  list: () => readonly AttachedFile[],
+  api: AttachmentsApi,
+  list: () => readonly AttachmentMeta[],
   lang: () => Lang,
 ): AgentSkill {
   return createAttachmentsSkill({
     list,
     read: async (path, offset, maxChars) => {
-      const result = await window.markdownApi.readAttachment(path, offset, maxChars)
-      if (!result.ok) throw new Error(result.error)
-      return result
+      const result = await api.readAttachment(path, offset, maxChars)
+      if (!result.ok) throw new Error(result.error ?? 'read failed')
+      return {
+        text: result.text ?? '',
+        totalChars: result.totalChars ?? 0,
+        offset: result.offset ?? 0,
+      }
     },
     labels: {
       read: (name) => translate(lang(), 'readName', { name }),
@@ -159,7 +183,7 @@ export function AttachedFiles({
   onRemove,
   lang,
 }: {
-  files: readonly AttachedFile[]
+  files: readonly AttachmentMeta[]
   onRemove: (path: string) => void
   lang: Lang
 }): ReactElement | null {

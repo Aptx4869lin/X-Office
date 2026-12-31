@@ -40,6 +40,10 @@ export interface AttachmentsSkillDeps {
   read(path: string, offset: number, maxChars: number): Promise<AttachmentPage>
   /** list absolute paths and cite links too (home: the CLI tools take paths, answers cite files) */
   pathsInContext?: boolean
+  /** what the app can do with an attached picture besides looking at it, for the prompt */
+  imageUse?: string
+  /** a file's text has been read */
+  onRead?: (path: string) => void
   /** tool-row labels shown in the panel */
   labels?: {
     read?: (name: string) => string
@@ -49,10 +53,10 @@ export interface AttachmentsSkillDeps {
 }
 
 const ATTACHMENTS_SYSTEM_PROMPT = `## Attachments
-The user may attach local files to the conversation (see the "attachment list" in each turn's context).
+The user may attach local files of any type to the conversation (see the "attachment list" in each turn's context).
 - When the user's request involves attachment content, read it with read_attachment first, then answer or write; do not guess content from file names.
 - Long files are read in pages: the result reports the total character count and the current range; to continue, set offset to the end position of the previous slice.
-- Image attachments (png/jpg/gif/webp) are already sent as images with the user message — just look at them; read_attachment is only for text-like attachments.
+- Image attachments (png/jpg/gif/webp) are already sent as images with the user message — just look at them; read_attachment is for every other file. It also reads archives, mail and source code, and says so when a file holds no readable text.
 - Do not call read_attachment when there are no attachments or they are unrelated to the request.`
 
 const PATHS_PROMPT = `
@@ -62,9 +66,11 @@ export function createAttachmentsSkill(deps: AttachmentsSkillDeps): AgentSkill {
   const labels = deps.labels ?? {}
   return {
     id: 'files',
-    systemPrompt: deps.pathsInContext
-      ? ATTACHMENTS_SYSTEM_PROMPT + PATHS_PROMPT
-      : ATTACHMENTS_SYSTEM_PROMPT,
+    systemPrompt: [
+      ATTACHMENTS_SYSTEM_PROMPT,
+      ...(deps.imageUse ? [`\n- ${deps.imageUse}`] : []),
+      ...(deps.pathsInContext ? [PATHS_PROMPT] : []),
+    ].join(''),
     tools: [
       {
         name: READ_ATTACHMENT_TOOL,
@@ -110,7 +116,7 @@ export function createAttachmentsSkill(deps: AttachmentsSkillDeps): AgentSkill {
       }
       if (ATTACHMENT_IMAGE_EXTS.has(att.ext)) {
         return {
-          output: `${att.name} is an image attachment already sent as an image with the user message; just look at the image in the message, no text to read.`,
+          output: `${att.name} is an image attachment already sent as an image with the user message; just look at the image in the message, no text to read.${deps.imageUse ? ` ${deps.imageUse}` : ''}`,
           mutated: false,
           summary: labels.image?.(att.name) ?? att.name,
         }
@@ -126,6 +132,7 @@ export function createAttachmentsSkill(deps: AttachmentsSkillDeps): AgentSkill {
           summary: labels.read?.(att.name) ?? att.name,
         }
       }
+      deps.onRead?.(att.path)
       const end = page.offset + page.text.length
       const header = `File ${att.name}, total characters ${page.totalChars}, this slice ${page.offset}-${end}${
         end < page.totalChars

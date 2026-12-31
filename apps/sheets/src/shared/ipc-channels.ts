@@ -159,15 +159,8 @@ export const IPC_CHANNELS = {
   mcpCommand: 'sheets:mcp-command',
   mcpResult: 'sheets:mcp-result',
   mcpReady: 'sheets:mcp-ready',
-  // Chat attachments (sheets: prefix — docs already registers global files:* in
-  // the shell; avoids collisions)
   captureScreenSources: 'sheets:capture-screen-sources',
   captureScreenSource: 'sheets:capture-screen-source',
-  filesPick: 'sheets:files-pick',
-  filesAdd: 'sheets:files-add',
-  filesAddPastedImage: 'sheets:files-add-pasted-image',
-  filesRead: 'sheets:files-read',
-  filesReadImage: 'sheets:files-read-image',
   /** Windows clipboard helper: append the copied range's EMF rendering */
   appendCopyEmf: 'sheets:append-copy-emf',
   copyEmfAvailable: 'sheets:copy-emf-available',

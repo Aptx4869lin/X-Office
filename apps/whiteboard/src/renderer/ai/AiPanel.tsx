@@ -6,6 +6,8 @@ import {
   withAttachedSkills,
   type AgentImage,
 } from '@genoffice/agent-core'
+import { attachedFilesText, joinAttachments, type AttachmentMeta } from '@genoffice/attachments'
+import { AttachedFiles, NO_ATTACHMENTS, useAttachedFiles } from '@genoffice/attachments/react'
 import {
   endpointSupportsVision,
   isUnsupportedImageInputError,
@@ -28,6 +30,7 @@ import {
   GensparkRetryIcon,
   IconSidebarCollapse,
   IconNewChat,
+  SentAttachments,
   SentPictures,
   useAiPanelPrefs,
   useAttachedPictures,
@@ -64,11 +67,17 @@ interface Request {
   // the pictures attached to this message, and those of the messages before it
   pictures?: readonly AttachedPicture[]
   earlier?: readonly AttachedPicture[]
+  // the files attached to this message, and all those the reply may draw on
+  files?: readonly AttachmentMeta[]
+  readable?: readonly AttachmentMeta[]
   // the skills attached to this message, whose text goes in front of it
   skills?: readonly string[]
   // asked again for another reply in place of the last one
   again?: boolean
 }
+
+// how much of the attached files' text goes along: the reply is one request, without tools to read on
+const FILES_CHARS = 60_000
 
 // follow-ups go on about a picture sent before; this many of the latest go along
 const MOST_EARLIER = 4
@@ -193,6 +202,7 @@ export function AiPanel({
   )
   const [draft, setDraft] = useState('')
   const pictures = useAttachedPictures(modelBridge, lang)
+  const attached = useAttachedFiles(api, pictures)
   const [history, setHistory] = useState<Message[]>([])
   const [skills, setSkills] = useState<readonly string[]>([])
   const [waitingForLogin, setWaitingForLogin] = useState(false)
@@ -203,13 +213,13 @@ export function AiPanel({
   const [copied, setCopied] = useState<number>()
   const [pendingPrompt, setPendingPrompt] = useState('')
   const [pendingPictures, setPendingPictures] = useState<readonly AttachedPicture[]>()
+  const [pendingFiles, setPendingFiles] = useState<readonly AttachmentMeta[]>()
   const [pendingSkills, setPendingSkills] = useState<readonly string[]>()
   const [error, setError] = useState('')
   const [failed, setFailed] = useState<FailedRequest>()
   const run = useRef<AbortController | null>(null)
   const input = useRef<HTMLTextAreaElement | null>(null)
   const scroll = useRef<HTMLDivElement | null>(null)
-  const pickPictures = useRef<HTMLInputElement | null>(null)
 
   const refreshStatus = useCallback(async () => {
     try {
@@ -274,7 +284,8 @@ export function AiPanel({
     const prompt = retry?.prompt ?? (spoken ?? draft).trim().slice(0, 2000)
     if (!prompt || run.current) return
     const written = !retry && spoken === undefined
-    const sent = written ? pictures.take() : []
+    const { pictures: sent, files } = written ? attached.take() : NO_ATTACHMENTS
+    const readable = joinAttachments(files, attached.readable())
     const sentSkills = written ? skills : []
     if (sentSkills.length) setSkills([])
     const earlier = history.flatMap((item) => item.request.pictures ?? []).slice(-MOST_EARLIER)
@@ -287,6 +298,8 @@ export function AiPanel({
       }),
       ...(sent.length ? { pictures: sent } : {}),
       ...(earlier.length ? { earlier } : {}),
+      ...(files.length ? { files } : {}),
+      ...(readable.length ? { readable } : {}),
       ...(sentSkills.length ? { skills: sentSkills } : {}),
     }
     const controller = new AbortController()
@@ -296,6 +309,7 @@ export function AiPanel({
     setReplacing(Boolean(request.again))
     setPendingPrompt(prompt)
     setPendingPictures(request.pictures)
+    setPendingFiles(request.files)
     setPendingSkills(request.skills)
     setFailed(undefined)
     setError('')
@@ -339,7 +353,10 @@ export function AiPanel({
         ),
       )
       if (controller.signal.aborted) return
-      const user = withAttachedSkills(request.user, bodies.flat())
+      const filesText = await attachedFilesText(api, request.readable ?? [], FILES_CHARS)
+      if (controller.signal.aborted) return
+      const asked = filesText ? `${request.user}\n\n${filesText}` : request.user
+      const user = withAttachedSkills(asked, bodies.flat())
       const ask = (images?: AgentImage[]) =>
         streamText({
           transport,
@@ -425,16 +442,20 @@ export function AiPanel({
     } catch {
       if (!controller.signal.aborted) fail(t('aiUnreadable'))
     } finally {
+      // a stopped message goes back into the box: its files are not part of the chat yet
+      if (!controller.signal.aborted) attached.markSent(files)
       if (run.current === controller) {
         run.current = null
         setBusy(false)
         setPendingPrompt('')
         setPendingPictures(undefined)
+        setPendingFiles(undefined)
         setPendingSkills(undefined)
         setReceiving(false)
         if (controller.signal.aborted && written) {
           setDraft((current) => current || prompt)
           pictures.putBack(sent)
+          attached.putBack(files)
           setSkills((current) => (current.length ? current : sentSkills))
         }
       }
@@ -485,6 +506,7 @@ export function AiPanel({
     setBusy(false)
     setPendingPrompt('')
     setPendingPictures(undefined)
+    setPendingFiles(undefined)
     setPendingSkills(undefined)
     setSkills([])
     setReceiving(false)
@@ -493,12 +515,14 @@ export function AiPanel({
     setError('')
     setDraft('')
     pictures.take()
+    attached.reset()
     input.current?.focus()
   }
 
   return (
     <GensparkPanel
-      className="whiteboard-ai"
+      className={`whiteboard-ai${attached.dragOver ? ' ai-panel-dragover' : ''}`}
+      {...attached.dropTarget}
       data-side={side}
       hidden={!open}
       title="AI"
@@ -574,6 +598,7 @@ export function AiPanel({
           <Fragment key={index}>
             <div className="ai-msg ai-msg-user" dir="auto">
               <SentPictures pictures={item.request.pictures} />
+              {item.request.files && <SentAttachments atts={item.request.files} previews={{}} />}
               {item.request.skills && <AiSkillChips lang={lang} names={item.request.skills} />}
               {item.prompt}
             </div>
@@ -704,6 +729,7 @@ export function AiPanel({
           <>
             <div className="ai-msg ai-msg-user" dir="auto">
               <SentPictures pictures={pendingPictures} />
+              {pendingFiles && <SentAttachments atts={pendingFiles} previews={{}} />}
               {pendingSkills && <AiSkillChips lang={lang} names={pendingSkills} />}
               {pendingPrompt}
             </div>
@@ -718,6 +744,7 @@ export function AiPanel({
           <>
             <div className="ai-msg ai-msg-user" dir="auto">
               <SentPictures pictures={failed.pictures} />
+              {failed.files && <SentAttachments atts={failed.files} previews={{}} />}
               {failed.skills && <AiSkillChips lang={lang} names={failed.skills} />}
               {failed.prompt}
             </div>
@@ -752,22 +779,21 @@ export function AiPanel({
       </GensparkChat>
       <div className="ai-composer">
         <AttachedPicturesNotice state={pictures} />
-        <input
-          ref={pickPictures}
-          type="file"
-          accept="image/*"
-          multiple
-          hidden
-          onChange={(event) => {
-            pictures.paste(Array.from(event.target.files ?? []))
-            event.target.value = ''
-          }}
-        />
+        {attached.notice && (
+          <div className="ai-pictures-notice" role="status" dir="auto">
+            {attached.notice}
+          </div>
+        )}
         <GensparkComposer
-          queueStrip={<AttachedPictures state={pictures} lang={lang} />}
+          queueStrip={
+            <>
+              <AttachedPictures state={pictures} lang={lang} />
+              <AttachedFiles files={attached.files} onRemove={attached.remove} lang={lang} />
+            </>
+          }
           header={<AiSkillChips lang={lang} names={skills} onRemove={toggleSkill} />}
-          onPasteFiles={pictures.paste}
-          waiting={pictures.reading > 0}
+          onPasteFiles={attached.paste}
+          waiting={pictures.reading > 0 || attached.adding}
           value={draft}
           busy={busy}
           textareaRef={input}
@@ -787,7 +813,7 @@ export function AiPanel({
                 listSkills={api.skillsList}
                 selected={skills}
                 onToggle={toggleSkill}
-                onAddFile={() => pickPictures.current?.click()}
+                onAddFile={attached.pick}
                 onManage={() => void api.openSkillsSettings().catch(() => {})}
               />
               <AiModelPicker bridge={modelBridge} lang={lang} />

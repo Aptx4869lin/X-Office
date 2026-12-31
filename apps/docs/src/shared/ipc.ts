@@ -1,3 +1,4 @@
+import type { AttachmentsApi } from '@genoffice/attachments'
 import type { ActionCommandId, CommandMenuState } from './commands'
 import type { KeyOverrides } from './keybindings'
 import type { PictureFileMime } from './picture-files'
@@ -241,43 +242,13 @@ export const MARKDOWN_MEDIA_DIR_TOKEN = '__genoffice_media__'
 
 // ---- chat attachments (local files fed to the agent via tools) ----
 
-/** Image attachment extensions: no text extraction; read as base64 on send and passed to the model as a multimodal image with the user message */
-export const ATTACHMENT_IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp'])
-
-export interface AttachmentMeta {
-  /** absolute local path; the file never leaves the machine */
-  path: string
-  name: string
-  /** lowercased extension without the dot */
-  ext: string
-  sizeBytes: number
-}
-
-export interface AttachmentAddResult {
-  accepted: AttachmentMeta[]
-  /** per-file rejection messages (too large / unsupported type / unreadable) */
-  rejected: string[]
-}
-
-export interface AttachmentReadResult {
-  ok: boolean
-  error?: string
-  name?: string
-  /** total characters of the extracted text */
-  totalChars?: number
-  /** requested slice */
-  text?: string
-  offset?: number
-}
-
-/** an image attachment read as raw bytes for multimodal input (files:read-image) */
-export interface AttachmentImageResult {
-  ok: boolean
-  /** raw base64 (no data: URL prefix) */
-  base64?: string
-  mime?: string
-  error?: string
-}
+export {
+  ATTACHMENT_IMAGE_EXTS,
+  type AttachmentAddResult,
+  type AttachmentImageResult,
+  type AttachmentMeta,
+  type AttachmentReadResult,
+} from '@genoffice/attachments'
 
 /** an open docs tab, for View → Switch Tab */
 export interface DocsTabInfo {
@@ -467,7 +438,7 @@ export interface PrinterInfo {
   displayName: string
 }
 
-export interface DesktopApi {
+export interface DesktopApi extends AttachmentsApi {
   /** current UI language (persisted by the shell in app-settings.json) */
   getLanguage(): Promise<'zh' | 'en' | 'ja' | 'ko' | 'fr' | 'de' | 'es' | 'th' | 'id' | 'ru' | 'ar'>
   /** OS regional-settings locale (BCP 47); Word derives the new-document paper size from it */
@@ -819,19 +790,9 @@ export interface DesktopApi {
     prompt: string
     aspectRatio?: string
   }): Promise<{ url?: string; error?: string }>
-  /** file picker for chat attachments (multi-select) */
-  pickAttachments(): Promise<AttachmentAddResult | null>
-  /** validate dropped paths and return attachment metadata */
-  addAttachmentPaths(paths: string[]): Promise<AttachmentAddResult>
-  /** persist a pasted clipboard image (no local path) to a temp file and add it as an attachment */
-  addPastedImage(data: ArrayBuffer, ext: string): Promise<AttachmentAddResult>
   /** copy an embedded picture to the OS clipboard as a real bitmap + <img>
    *  html (r136: copying an image exported only the protected placeholder) */
   copyImageToClipboard(dataUrl: string, metaJson?: string): Promise<boolean>
-  /** read a slice of the extracted text of an attachment */
-  readAttachment(path: string, offset: number, maxChars: number): Promise<AttachmentReadResult>
-  /** read an image attachment as base64 for multimodal input (≤5MB) */
-  readAttachmentImage(path: string): Promise<AttachmentImageResult>
   /** the reader's starred files as the AI's knowledge base */
   kbList(): Promise<
     Array<{
@@ -854,8 +815,6 @@ export interface DesktopApi {
     offset: number,
   ): Promise<{ text: string; totalChars: number; offset: number }>
 
-  /** absolute path of a File dropped onto the window (Electron webUtils) */
-  getPathForFile(file: File): string
   /** View → New Tab: open another docs tab, optionally loading the same document */
   openNewTab(openPath?: string | null): Promise<void>
   /** open any shell-routed document path (an AI answer's filenav citation) */

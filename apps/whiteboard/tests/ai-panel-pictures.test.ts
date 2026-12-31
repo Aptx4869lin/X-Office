@@ -32,6 +32,7 @@ let number = 0
 const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 0))))
 const textarea = () => host.querySelector('textarea')!
 const thumbs = () => host.querySelectorAll('.ai-composer .ai-picture')
+const files = () => host.querySelectorAll('.ai-composer .ai-attachment-card')
 const notice = () => host.querySelector('.ai-pictures-notice')?.textContent ?? ''
 const paste = async (...names: string[]) => {
   const event = new Event('paste', { bubbles: true, cancelable: true })
@@ -96,6 +97,18 @@ beforeEach(async () => {
       skillsList: async () => [{ name: 'brand', description: 'Brand rules' }],
       skillText: async (name: string) => `Draw in ${name} colours.`,
       openSkillsSettings: async () => {},
+      pickAttachments: async () => ({
+        accepted: [
+          { path: '/plan.zip', name: 'plan.zip', ext: 'zip', sizeBytes: 1 },
+          { path: '/sketch.png', name: 'sketch.png', ext: 'png', sizeBytes: 1 },
+        ],
+        rejected: [],
+      }),
+      readAttachment: async (path: string) => {
+        const text = `text of ${path}`
+        return { ok: true, text, totalChars: text.length, offset: 0 }
+      },
+      readAttachmentImage: async () => ({ ok: true, base64: 'eA==', mime: 'image/png' }),
       onStream: () => () => {},
       stream: async () => {},
       cancel: async () => {},
@@ -218,21 +231,35 @@ describe('the add menu of the message box', () => {
     await settle()
   }
 
-  it('adds pictures picked from a file', async () => {
-    const picker = host.querySelector<HTMLInputElement>('input[type=file]')!
-    const opened = vi.spyOn(picker, 'click').mockImplementation(() => {})
+  it('adds files of any type, whose text goes with this message and the next', async () => {
     await press('Add')
     await press('Add file')
-    expect(opened).toHaveBeenCalledOnce()
-    Object.defineProperty(picker, 'files', {
-      configurable: true,
-      value: [new File(['x'], 'sketch.png', { type: 'image/png' })],
-    })
-    await act(async () => void picker.dispatchEvent(new Event('change', { bubbles: true })))
-    await settle()
     expect(thumbs()).toHaveLength(1)
+    expect(files()).toHaveLength(1)
     await send('Draw this')
     expect(names(0)).toEqual(['sketch.png'])
+    expect(sent(0).user).toContain('----- plan.zip -----\ntext of /plan.zip')
+    expect(files()).toHaveLength(0)
+    expect(host.querySelectorAll('.ai-msg-user .ai-attachment-card')).toHaveLength(1)
+    await send('And the rest')
+    expect(sent(1).user).toContain('text of /plan.zip')
+  })
+
+  it('puts the files back when the message is stopped', async () => {
+    streamText.mockImplementation(
+      ({ signal }: { signal: AbortSignal }) =>
+        new Promise((resolve) =>
+          signal.addEventListener('abort', () => resolve({ status: 'incomplete', text: '' })),
+        ),
+    )
+    await press('Add')
+    await press('Add file')
+    await send('Draw this')
+    expect(files()).toHaveLength(0)
+    await press('Stop')
+    expect(files()).toHaveLength(1)
+    expect(thumbs()).toHaveLength(1)
+    expect(textarea().value).toBe('Draw this')
   })
 
   it('sends the text of a skill picked there in front of the message it is on', async () => {

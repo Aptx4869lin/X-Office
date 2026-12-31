@@ -51,6 +51,7 @@ import type {
   WebContents,
 } from 'electron'
 import { z } from 'zod'
+import { registerAttachmentsIpc, setAttachmentWorkbookConverter } from '@genoffice/attachments/main'
 import {
   abortOnDestroyed,
   decryptOoxml,
@@ -86,7 +87,6 @@ import {
   configuredAuthorName,
   readLegacyImportSkip,
   writeLegacyImportSkip,
-  isBesideDocument,
   sharedPathGrants,
   paintThemeSurfaceWhileLoading,
 } from '@genoffice/electron-utils'
@@ -146,7 +146,6 @@ import {
   localMediaRoots,
   isLocalMediaPathAllowed,
 } from '@genoffice/ai-search'
-import { parseFileToText } from '@genoffice/file-parse'
 import type { CellEdit, SheetStructuralOps } from '@genoffice/xlsx-gateway/gateway/xlsx-gateway'
 import {
   readArchiveEntriesText,
@@ -164,15 +163,8 @@ import { parseSlicerState } from '@genoffice/xlsx-gateway/gateway/xlsx-slicer'
 import { listWorkbookQueries } from '@genoffice/xlsx-gateway/gateway/xlsx-connections'
 import type { SheetEditPlan } from '@genoffice/xlsx-gateway/gateway/xlsx-sheets'
 import { manifestNamesSchema, readWorkbookRedactionPart } from './workbook-redactions'
-import type {
-  AttachmentAddResult,
-  AttachmentImageResult,
-  AttachmentMeta,
-  AttachmentReadResult,
-  WorkbookFile,
-} from '../shared/desktop-api'
+import type { WorkbookFile } from '../shared/desktop-api'
 import {
-  ATTACHMENT_IMAGE_EXTS,
   aiChatRequestSchema,
   aiSettingsInputSchema,
   aiStreamRequestSchema,
@@ -2049,6 +2041,13 @@ async function createStandaloneSheetsDocument(
 let mainWindow: BrowserWindow | null = null
 let sidecar: XlsxSidecarClient | null = null
 
+// set as the module loads: the AI panels of the other apps read workbooks before one is opened here
+setAttachmentWorkbookConverter((path, targetPath) => {
+  sidecar ??= new XlsxSidecarClient(resolveSidecarPath())
+  sidecar.start()
+  return sidecar.convertWorkbook({ path, targetPath })
+})
+
 /** the single real BrowserWindow hosting the tab strip, used as dialog parent in tab mode */
 let sheetsShellWindow: BrowserWindow | null = null
 export function setSheetsShellWindow(win: BrowserWindow | null): void {
@@ -2165,21 +2164,6 @@ function sheetsMediaRoots(wcId: number): string[] {
   const tab = sheetsTabs.get(wcId)
   const workbookDirs = tab ? [...tab.sessions.values()].map((s) => dirname(s.path)) : []
   return localMediaRoots(...workbookDirs, join(app.getPath('temp'), 'genoffice-pasted'))
-}
-
-/** Chat-attachment reads verify against what this view's user put in front of
- *  the app: dialog picks, OS drops and clipboard file pastes land in the
- *  shared grant ledger, and files sitting beside an open workbook are its own
- *  neighbors. Everything else is refused — without this the extension
- *  whitelist was the only bar between a compromised renderer and arbitrary
- *  file reads. */
-function canReadAttachment(wcId: number, filePath: string): boolean {
-  if (sharedPathGrants().has(wcId, filePath)) return true
-  const tab = sheetsTabs.get(wcId)
-  if (!tab) return false
-  for (const session of tab.sessions.values())
-    if (isBesideDocument(session.path, filePath)) return true
-  return false
 }
 
 /// A save request referencing a chunked edit transfer gets the accumulated
@@ -2869,141 +2853,6 @@ export function createSheetsView(
     }),
   )
   return view
-}
-
-// ---- Chat attachments: local files parsed and fed to the agent (copied from
-// the apps/docs docs-main attachment pipeline) ----
-
-const ATTACHMENT_MAX_BYTES = 50 * 1024 * 1024
-/** Plain-text extensions, read as UTF-8 */
-const ATTACHMENT_TEXT_EXTS = new Set([
-  'txt',
-  'md',
-  'markdown',
-  'csv',
-  'tsv',
-  'json',
-  'yaml',
-  'yml',
-  'xml',
-  'html',
-  'htm',
-  'log',
-  'js',
-  'ts',
-  'tsx',
-  'jsx',
-  'py',
-  'java',
-  'c',
-  'h',
-  'cpp',
-  'go',
-  'rs',
-  'rb',
-  'sh',
-  'sql',
-  'css',
-])
-/** office/pdf formats extract text via @genoffice/file-parse; images skip text
- * extraction and go multimodal (sheets:files-read-image) */
-const ATTACHMENT_EXTS = new Set([
-  ...ATTACHMENT_TEXT_EXTS,
-  'doc',
-  'docx',
-  'pdf',
-  'pptx',
-  'ppt',
-  'xlsx',
-  'xlsm',
-  'xls',
-  ...ATTACHMENT_IMAGE_EXTS,
-])
-
-const ATTACHMENT_IMAGE_MIME: Record<string, string> = {
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  gif: 'image/gif',
-  webp: 'image/webp',
-}
-/** Multimodal cap per image attachment (protects the context window) */
-const ATTACHMENT_IMAGE_MAX_BYTES = 5 * 1024 * 1024
-
-/** Extracted-text cache keyed by path; invalidated when mtime+size change */
-const attachmentTextCache = new Map<string, { stamp: string; text: string }>()
-
-function statAttachment(filePath: string): { meta?: AttachmentMeta; error?: string } {
-  const name = basename(filePath)
-  const ext = name.split('.').pop()?.toLowerCase() ?? ''
-  if (!ATTACHMENT_EXTS.has(ext)) return { error: `${name}: ${tm('errUnsupportedExt', { ext })}` }
-  try {
-    const stat = statSync(filePath)
-    if (!stat.isFile()) return { error: `${name}: ${tm('errNotFile')}` }
-    if (stat.size > ATTACHMENT_MAX_BYTES) {
-      return {
-        error: `${name}: ${tm('errTooLarge', { mb: Math.round(ATTACHMENT_MAX_BYTES / 1024 / 1024) })}`,
-      }
-    }
-    if (ATTACHMENT_IMAGE_EXTS.has(ext) && stat.size > ATTACHMENT_IMAGE_MAX_BYTES) {
-      return { error: `${name}: ${tm('errImageTooLarge')}` }
-    }
-    return { meta: { path: filePath, name, ext, sizeBytes: stat.size } }
-  } catch {
-    return { error: `${name}: ${tm('errUnreadable')}` }
-  }
-}
-
-function collectAttachments(paths: string[]): AttachmentAddResult {
-  const accepted: AttachmentMeta[] = []
-  const rejected: string[] = []
-  for (const p of paths) {
-    const { meta, error } = statAttachment(p)
-    if (meta) accepted.push(meta)
-    else if (error) rejected.push(error)
-  }
-  return { accepted, rejected }
-}
-
-/** Persists clipboard-pasted image bytes to a temp file (screenshots/bitmaps
- * without a local path); returns null for non-images or empty data */
-let pastedImageSeq = 0
-function savePastedImage(data: unknown, ext: unknown): string | null {
-  const cleanExt = typeof ext === 'string' ? ext.toLowerCase() : ''
-  if (!ATTACHMENT_IMAGE_EXTS.has(cleanExt)) return null
-  const bytes =
-    data instanceof ArrayBuffer
-      ? Buffer.from(data)
-      : ArrayBuffer.isView(data)
-        ? Buffer.from(data.buffer, data.byteOffset, data.byteLength)
-        : null
-  if (!bytes || bytes.byteLength === 0) return null
-  const dir = join(app.getPath('temp'), 'genoffice-pasted')
-  mkdirSync(dir, { recursive: true })
-  const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')
-  const filePath = join(dir, `pasted-${stamp}-${++pastedImageSeq}.${cleanExt}`)
-  writeFileSync(filePath, bytes)
-  return filePath
-}
-
-/** Attachment text extraction via @genoffice/file-parse (docx/pdf/pptx/xlsx/plain text) */
-async function extractAttachmentText(filePath: string): Promise<string> {
-  const stat = statSync(filePath)
-  const stamp = `${stat.mtimeMs}:${stat.size}`
-  const cached = attachmentTextCache.get(filePath)
-  if (cached && cached.stamp === stamp) return cached.text
-  if (stat.size > ATTACHMENT_MAX_BYTES) throw new Error(tm('errFileTooLarge'))
-  const parsed = await parseFileToText(filePath)
-  if (!parsed.ok || parsed.kind !== 'text' || parsed.text == null) {
-    throw new Error(parsed.error ?? tm('errParseFailed'))
-  }
-  attachmentTextCache.set(filePath, { stamp, text: parsed.text })
-  // The cache is bounded (keeping a few recent files is enough)
-  if (attachmentTextCache.size > 8) {
-    const oldest = attachmentTextCache.keys().next().value
-    if (oldest) attachmentTextCache.delete(oldest)
-  }
-  return parsed.text
 }
 
 // Close guard: the renderer mirrors its pending-save count here, used to show a
@@ -4580,102 +4429,8 @@ export function registerSheetsIpc(): void {
     await shell.openExternal(validatedUrl)
   })
 
-  // ── Chat attachments (same structure as the docs/slides files:* pipeline) ──
-
-  ipcMain.handle(IPC_CHANNELS.filesPick, async (event): Promise<AttachmentAddResult | null> => {
-    sessionFor(event)
-    const selection = await openFileDialog(event, {
-      title: tm('dlgAddAttachment'),
-      filters: [
-        { name: tm('filterSupported'), extensions: [...ATTACHMENT_EXTS] },
-        { name: tm('filterAll'), extensions: ['*'] },
-      ],
-      properties: ['openFile', 'multiSelections'],
-    })
-    if (selection.canceled || selection.filePaths.length === 0) return null
-    sharedPathGrants().grant(event.sender.id, selection.filePaths)
-    return collectAttachments(selection.filePaths)
-  })
-
-  ipcMain.handle(IPC_CHANNELS.filesAdd, (event, paths: unknown): AttachmentAddResult => {
-    sessionFor(event)
-    const validated = z.array(z.string().min(1).max(1024)).max(50).parse(paths)
-    // panel drops and clipboard file pastes are recorded by the preload
-    // bridge before this runs, so the ledger already holds every path a
-    // real drop carried; minting a grant for renderer-named paths here
-    // would let a compromised renderer read whatever it names
-    return collectAttachments(validated)
-  })
-
-  ipcMain.handle(
-    IPC_CHANNELS.filesRead,
-    async (
-      event,
-      filePath: unknown,
-      offset: unknown,
-      maxChars: unknown,
-    ): Promise<AttachmentReadResult> => {
-      sessionFor(event)
-      const validatedPath = z.string().min(1).max(1024).parse(filePath)
-      if (!canReadAttachment(event.sender.id, validatedPath))
-        return { ok: false, error: 'sheets: path not granted to this view' }
-      const name = basename(validatedPath)
-      const ext = name.split('.').pop()?.toLowerCase() ?? ''
-      if (!ATTACHMENT_EXTS.has(ext)) return { ok: false, error: tm('errUnsupportedExt', { ext }) }
-      if (ATTACHMENT_IMAGE_EXTS.has(ext)) {
-        return { ok: false, error: tm('errImageNoText') }
-      }
-      try {
-        const text = await extractAttachmentText(validatedPath)
-        const start = Math.max(0, Math.floor(Number(offset)) || 0)
-        const size = Math.min(Math.max(1, Math.floor(Number(maxChars)) || 1), 48_000)
-        return {
-          ok: true,
-          name,
-          totalChars: text.length,
-          offset: start,
-          text: text.slice(start, start + size),
-        }
-      } catch (err) {
-        return { ok: false, error: err instanceof Error ? err.message : String(err) }
-      }
-    },
-  )
-
-  // Image attachments read raw bytes → base64; the renderer puts them into the
-  // user message's images for multimodal input
-  ipcMain.handle(IPC_CHANNELS.filesReadImage, (event, filePath: unknown): AttachmentImageResult => {
-    sessionFor(event)
-    const validatedPath = z.string().min(1).max(1024).parse(filePath)
-    if (!canReadAttachment(event.sender.id, validatedPath))
-      return { ok: false, error: 'sheets: path not granted to this view' }
-    const name = basename(validatedPath)
-    const ext = name.split('.').pop()?.toLowerCase() ?? ''
-    const mime = ATTACHMENT_IMAGE_MIME[ext]
-    if (!mime) return { ok: false, error: `${name}: ${tm('errNotImage')}` }
-    try {
-      const stat = statSync(validatedPath)
-      if (stat.size > ATTACHMENT_IMAGE_MAX_BYTES) {
-        return { ok: false, error: `${name}: ${tm('errImageTooLarge')}` }
-      }
-      return { ok: true, base64: readFileSync(validatedPath).toString('base64'), mime }
-    } catch {
-      return { ok: false, error: `${name}: ${tm('errUnreadable')}` }
-    }
-  })
-
-  // Clipboard-pasted images (screenshots and other bitmaps without a local
-  // path): persisted to a temp file, then go through the regular attachment flow
-  ipcMain.handle(
-    IPC_CHANNELS.filesAddPastedImage,
-    (event, data: unknown, ext: unknown): AttachmentAddResult => {
-      sessionFor(event)
-      const filePath = savePastedImage(data, ext)
-      if (filePath) sharedPathGrants().grant(event.sender.id, [filePath])
-      return filePath
-        ? collectAttachments([filePath])
-        : { accepted: [], rejected: [tm('errNotImage')] }
-    },
+  registerAttachmentsIpc((wcId) =>
+    [...(sheetsTabs.get(wcId)?.sessions.values() ?? [])].map((session) => session.path),
   )
 }
 

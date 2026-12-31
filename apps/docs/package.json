@@ -20,6 +20,7 @@
   "devDependencies": {
     "@fluentui/svg-icons": "1.1.346",
     "@genoffice/agent-core": "*",
+    "@genoffice/attachments": "*",
     "@genoffice/i18n": "*",
     "@genoffice/ai-provider": "*",
     "@genoffice/ai-search": "*",

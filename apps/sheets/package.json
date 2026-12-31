@@ -60,6 +60,7 @@
   },
   "devDependencies": {
     "@fluentui/svg-icons": "1.1.346",
+    "@genoffice/attachments": "*",
     "@genoffice/project-store": "*",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.14",

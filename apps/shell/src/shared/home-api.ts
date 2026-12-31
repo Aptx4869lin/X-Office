@@ -1,3 +1,4 @@
+import type { AttachmentsApi } from '@genoffice/attachments'
 import type {
   AiChatResponse,
   AiCustomProtocol,
@@ -14,7 +15,6 @@ import type {
 } from '@genoffice/ai-provider'
 import type { UpdateUiState } from './update-api'
 import type {
-  AttachmentInfo,
   CliContext,
   CliRunRequest,
   CliRunResult,
@@ -24,28 +24,6 @@ import type {
 } from '@genoffice/agent-core'
 import type { AiPanelPrefs } from '@genoffice/ui/ai-panel-prefs'
 import type { MeasurementUnit, MeasurementUnitState } from '@genoffice/ui/measurement'
-
-export interface AttachmentAddResult {
-  accepted: AttachmentInfo[]
-  /** per-file rejection messages, already localized by the main process */
-  rejected: string[]
-}
-
-export interface AttachmentReadResult {
-  ok: boolean
-  error?: string
-  totalChars?: number
-  text?: string
-  offset?: number
-}
-
-export interface AttachmentImageResult {
-  ok: boolean
-  /** raw base64 (no data: URL prefix) */
-  base64?: string
-  mime?: string
-  error?: string
-}
 
 /** UI language; kept self-contained here (mirrors Lang in @genoffice/i18n) */
 
@@ -269,7 +247,7 @@ export interface UserSkillEntry {
   relevant: boolean
 }
 
-export interface HomeApi {
+export interface HomeApi extends AttachmentsApi {
   /** unified recents across document types, newest first (paged) */
   recents(query?: RecentQuery): Promise<RecentPage>
   /** search indexed files by name, folder and content */
@@ -324,12 +302,6 @@ export interface HomeApi {
     sessionId: string,
     request: CliRunRequest & { sources?: string[] },
   ): Promise<CliRunResult>
-  /** chat attachments: the files:* handlers Docs registers in the shell main process */
-  pickAttachments(): Promise<AttachmentAddResult | null>
-  addAttachmentPaths(paths: string[]): Promise<AttachmentAddResult>
-  addPastedImage(data: ArrayBuffer, ext: string): Promise<AttachmentAddResult>
-  readAttachment(path: string, offset: number, maxChars: number): Promise<AttachmentReadResult>
-  readAttachmentImage(path: string): Promise<AttachmentImageResult>
   /** the user's AI provider settings (shared with every app's panel) */
   aiGetSettings(): Promise<AiSettings>
   /** one streamed model turn over the shared ai:stream handler */

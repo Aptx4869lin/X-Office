@@ -39,7 +39,7 @@ import { activeProvider, builtInAiEnabled } from '@genoffice/ai-provider/browser
 import { byokStrings } from '@genoffice/i18n'
 import type { ChatMessage, ChatMeta, ProjectApi } from '@genoffice/project-store'
 import { useI18n } from './locale'
-import type { AttachmentAddResult } from '../../shared/home-api'
+import { addGivenFiles, type AttachmentAddResult } from '@genoffice/attachments'
 import { AskAttachments } from './AskAttachments'
 import { FileBadge } from './file-badge'
 import { artifactFromCall, retryInstruction, settleArtifact, type Artifact } from './ask-artifacts'
@@ -589,20 +589,8 @@ export function KbAskPanel({
     })
   }
 
-  const addDroppedFiles = async (files: File[]): Promise<void> => {
-    const paths: string[] = []
-    for (const f of files) {
-      const p = window.aiOffice.pathForFile(f)
-      if (p) {
-        paths.push(p)
-        continue
-      }
-      // a pasted screenshot has no path: the main process saves it to a temp file first
-      const ext = f.type.split('/')[1]?.replace('jpeg', 'jpg') ?? ''
-      mergeAttachments(await window.aiOffice.addPastedImage(await f.arrayBuffer(), ext))
-    }
-    if (paths.length > 0) mergeAttachments(await window.aiOffice.addAttachmentPaths(paths))
-  }
+  const addDroppedFiles = async (files: File[]): Promise<void> =>
+    mergeAttachments(await addGivenFiles(window.aiOffice, files))
 
   const removeAttachment = (path: string): void =>
     setAttachments((prev) => prev.filter((a) => a.path !== path))

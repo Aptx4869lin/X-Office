@@ -386,8 +386,7 @@ interface ExcelShellProps {
   readonly onToggleSkill: (name: string) => void
   readonly attachNotice: string | null
   readonly onPickAttachments: () => void
-  readonly onAddAttachmentPaths: (paths: readonly string[]) => void
-  readonly onAddPastedImage: (data: ArrayBuffer, ext: string) => void
+  readonly onAddFiles: (files: readonly File[]) => void
   readonly onRemoveAttachment: (path: string) => void
   /** files that arrive with a request handed over from outside the panel */
   readonly onAttach: (files: readonly AttachmentMeta[]) => void
@@ -650,8 +649,7 @@ export function ExcelShell({
   onToggleSkill,
   attachNotice,
   onPickAttachments,
-  onAddAttachmentPaths,
-  onAddPastedImage,
+  onAddFiles,
   onRemoveAttachment,
   onAttach,
   onGetSortColumns,
@@ -1268,8 +1266,7 @@ export function ExcelShell({
           onToggleSkill={onToggleSkill}
           attachNotice={attachNotice}
           onPickAttachments={onPickAttachments}
-          onAddAttachmentPaths={onAddAttachmentPaths}
-          onAddPastedImage={onAddPastedImage}
+          onAddFiles={onAddFiles}
           onRemoveAttachment={onRemoveAttachment}
           prompt={prompt}
           preview={preview}

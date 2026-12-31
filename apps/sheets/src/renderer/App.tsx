@@ -57,6 +57,7 @@ import { installFloatDomScrollbarClip } from './float-dom-scrollbar-clip'
 // Excel's scrollbar rail; patched at import, before the first sheet renders
 import './scrollbar-track'
 import { installCanvasResize } from './canvas-resize'
+import { addGivenFiles } from '@genoffice/attachments'
 import {
   pollUntilReady,
   runHeadlessRendererExport,
@@ -2259,13 +2260,8 @@ export function App({
     mergeAttachments(await window.desktopApi.pickAttachments())
   }
 
-  async function handleAddAttachmentPaths(paths: readonly string[]): Promise<void> {
-    if (paths.length === 0) return
-    mergeAttachments(await window.desktopApi.addAttachmentPaths([...paths]))
-  }
-
-  async function handleAddPastedImage(data: ArrayBuffer, ext: string): Promise<void> {
-    mergeAttachments(await window.desktopApi.addPastedImage(data, ext))
+  async function handleAddFiles(files: readonly File[]): Promise<void> {
+    mergeAttachments(await addGivenFiles(window.desktopApi, files))
   }
 
   /** Files handed over with a request join the composer first, so the send that follows consumes them like picked ones. */
@@ -7338,8 +7334,7 @@ export function App({
         onToggleSkill={toggleSkill}
         attachNotice={attachNotice}
         onPickAttachments={() => void handlePickAttachments()}
-        onAddAttachmentPaths={(paths) => void handleAddAttachmentPaths(paths)}
-        onAddPastedImage={(data, ext) => void handleAddPastedImage(data, ext)}
+        onAddFiles={(files) => void handleAddFiles(files)}
         onRemoveAttachment={handleRemoveAttachment}
         onAttach={handleAttach}
         onPromptChange={setPrompt}

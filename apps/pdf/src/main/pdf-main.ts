@@ -13,6 +13,7 @@ import { copyFile, mkdtemp, open, readFile, rm, stat, writeFile } from 'node:fs/
 import { basename, dirname, join, resolve } from 'node:path'
 import { BrowserWindow, WebContentsView, app, dialog, ipcMain, shell } from 'electron'
 import type { WebContents } from 'electron'
+import { registerAttachmentsIpc } from '@genoffice/attachments/main'
 import {
   buildPrintableHtml,
   configuredAuthorName,
@@ -1272,6 +1273,7 @@ function registerPdfIpc(): void {
   if (ipcRegistered) return
   ipcRegistered = true
 
+  registerAttachmentsIpc((wcId) => [openPathByWc.get(wcId)])
   ipcMain.handle(PDF_CHANNELS.consumePending, (e) => openPathByWc.get(e.sender.id) ?? null)
 
   ipcMain.handle(PDF_CHANNELS.getUsername, (): string => configuredAuthorName(app))

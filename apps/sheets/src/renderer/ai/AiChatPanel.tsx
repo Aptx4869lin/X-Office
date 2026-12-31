@@ -50,15 +50,6 @@ export function scopeLabel(range: string, columns: readonly string[] | null, t: 
   return t('aiScopeRange', { range })
 }
 
-/** Clipboard bitmap MIME → attachment extension (matches the main process's
- * ATTACHMENT_IMAGE_EXTS) */
-const PASTE_MIME_EXT: Record<string, string> = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/gif': 'gif',
-  'image/webp': 'webp',
-}
-
 /** File-type icons for attachment cards (Genspark attachment icon set); exts the
  *  attachment allowlist doesn't accept yet are mapped ahead so they light up when added */
 
@@ -136,8 +127,7 @@ export function AiChatPanel({
   onToggleSkill,
   attachNotice,
   onPickAttachments,
-  onAddAttachmentPaths,
-  onAddPastedImage,
+  onAddFiles,
   onRemoveAttachment,
   onSendQueued,
   prompt,
@@ -173,10 +163,8 @@ export function AiChatPanel({
   readonly onToggleSkill: (name: string) => void
   readonly attachNotice: string | null
   readonly onPickAttachments: () => void
-  readonly onAddAttachmentPaths: (paths: readonly string[]) => void
-  /// Clipboard-pasted bitmaps (screenshots etc. without a local path): bytes +
-  /// extension
-  readonly onAddPastedImage: (data: ArrayBuffer, ext: string) => void
+  /** dropped on the panel or pasted into the message */
+  readonly onAddFiles: (files: readonly File[]) => void
   readonly onRemoveAttachment: (path: string) => void
   readonly prompt: string
   readonly preview: ChangePlan | null
@@ -417,26 +405,7 @@ export function AiChatPanel({
     e.preventDefault()
     e.stopPropagation()
     setDragOver(false)
-    const paths = Array.from(e.dataTransfer.files)
-      .map((f) => window.desktopApi.getPathForFile(f))
-      .filter(Boolean)
-    if (paths.length > 0) onAddAttachmentPaths(paths)
-  }
-
-  /** Files pasted into the input: ones with a local path go the regular
-   * attachment route; pure bitmaps like screenshots are persisted by the host */
-  const onPasteFiles = (files: File[]): void => {
-    const paths: string[] = []
-    for (const f of files) {
-      const p = window.desktopApi.getPathForFile(f)
-      if (p) {
-        paths.push(p)
-        continue
-      }
-      const ext = PASTE_MIME_EXT[f.type] ?? f.name.split('.').pop()?.toLowerCase() ?? 'bin'
-      void f.arrayBuffer().then((buf) => onAddPastedImage(buf, ext))
-    }
-    if (paths.length > 0) onAddAttachmentPaths(paths)
+    onAddFiles(Array.from(e.dataTransfer.files))
   }
 
   return (
@@ -850,7 +819,7 @@ export function AiChatPanel({
             msgQueue.hold()
             onStop()
           }}
-          onPasteFiles={onPasteFiles}
+          onPasteFiles={onAddFiles}
         />
       </div>
     </aside>

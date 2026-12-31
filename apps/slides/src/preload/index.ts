@@ -1,6 +1,7 @@
 import type { AiPanelPrefs } from '@genoffice/ui'
 import { MEASUREMENT_UNIT_CHANNELS } from '@genoffice/ui/measurement'
-import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
+import { attachmentsApi } from '@genoffice/attachments/preload'
 import type { IpcRendererEvent } from 'electron'
 import { toCommandMenuState, type CommandMenuState } from '../shared/commands'
 import { CREATE_DOCUMENT_CHANNEL } from '../shared/create-document'
@@ -107,7 +108,6 @@ import type {
   ShowSyncState,
   DeleteElementOp,
   DeleteElementsOp,
-  DesktopFilesApi,
   EditBackgroundOp,
   EditFillOp,
   EditFillImageOp,
@@ -818,19 +818,7 @@ const aiNamingApi = {
 contextBridge.exposeInMainWorld('slidesApi', api)
 contextBridge.exposeInMainWorld('aiNamingApi', aiNamingApi)
 
-// Chat attachment bridge: method names/signatures match the window.desktop attachment subset in docs, so the renderer's files-skill is copied over wholesale
-const filesApi: DesktopFilesApi = {
-  pickAttachments: () => ipcRenderer.invoke('slides:files-pick'),
-  addAttachmentPaths: (paths: string[]) => ipcRenderer.invoke('slides:files-add', paths),
-  addPastedImage: (data: ArrayBuffer, ext: string) =>
-    ipcRenderer.invoke('slides:files-add-pasted-image', data, ext),
-  readAttachment: (path: string, offset: number, maxChars: number) =>
-    ipcRenderer.invoke('slides:files-read', path, offset, maxChars),
-  readAttachmentImage: (path: string) => ipcRenderer.invoke('slides:files-read-image', path),
-  getPathForFile: (file: File) => webUtils.getPathForFile(file),
-}
-
-contextBridge.exposeInMainWorld('desktop', filesApi)
+contextBridge.exposeInMainWorld('desktop', attachmentsApi)
 
 const projectApi: ProjectApi = {
   resolveChat: (args) => ipcRenderer.invoke('project:resolveChat', args),

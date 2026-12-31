@@ -1,7 +1,8 @@
 import type { AiPanelPrefs } from '@genoffice/ui'
 import { MEASUREMENT_UNIT_CHANNELS } from '@genoffice/ui/measurement'
-import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
+import { contextBridge, ipcRenderer, webFrame } from 'electron'
 
+import { attachmentsApi } from '@genoffice/attachments/preload'
 import type {
   AiChatResponse,
   AiSettings,
@@ -11,10 +12,6 @@ import type {
 import type { ProjectApi } from '@genoffice/project-store'
 import { ENCRYPTED_OPEN_FAILURES } from '../shared/encrypted-open'
 import type {
-  AttachmentAddResult,
-  AttachmentImageResult,
-  AttachmentMeta,
-  AttachmentReadResult,
   CopyEmfRequest,
   DesktopApi,
   McpCommandMessage,
@@ -899,36 +896,7 @@ const desktopApi: DesktopApi = {
       ...(typeof result.error === 'string' ? { error: result.error } : {}),
     })
   },
-  async pickAttachments() {
-    const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.filesPick)
-    return result === null ? null : parseAttachmentAddResult(result)
-  },
-  async addAttachmentPaths(paths) {
-    if (
-      !Array.isArray(paths) ||
-      paths.length === 0 ||
-      paths.length > 50 ||
-      paths.some((p) => typeof p !== 'string' || p.length === 0 || p.length > 1024)
-    ) {
-      throw new Error('Invalid attachment paths.')
-    }
-    const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.filesAdd, paths)
-    return parseAttachmentAddResult(result)
-  },
-  async addPastedImage(data, ext) {
-    if (
-      !(data instanceof ArrayBuffer) ||
-      data.byteLength === 0 ||
-      data.byteLength > 64 * 1024 * 1024
-    ) {
-      throw new Error('Invalid pasted image data.')
-    }
-    if (typeof ext !== 'string' || ext.length === 0 || ext.length > 8) {
-      throw new Error('Invalid pasted image extension.')
-    }
-    const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.filesAddPastedImage, data, ext)
-    return parseAttachmentAddResult(result)
-  },
+  ...attachmentsApi,
   async appendCopyEmf(request) {
     const validated = parseCopyEmfRequest(request)
     const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.appendCopyEmf, validated)
@@ -938,53 +906,6 @@ const desktopApi: DesktopApi = {
   },
   async isCopyEmfAvailable() {
     return (await ipcRenderer.invoke(IPC_CHANNELS.copyEmfAvailable)) === true
-  },
-  async readAttachment(path, offset, maxChars) {
-    if (typeof path !== 'string' || path.length === 0 || path.length > 1024) {
-      throw new Error('Invalid attachment path.')
-    }
-    const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.filesRead, path, offset, maxChars)
-    if (
-      !isRecord(result) ||
-      typeof result.ok !== 'boolean' ||
-      !isOptionalString(result.error) ||
-      !isOptionalString(result.name) ||
-      !isOptionalString(result.text) ||
-      (result.totalChars !== undefined && !isNonnegativeInteger(result.totalChars)) ||
-      (result.offset !== undefined && !isNonnegativeInteger(result.offset))
-    ) {
-      throw new Error('Invalid attachment read response.')
-    }
-    const read: AttachmentReadResult = { ok: result.ok }
-    if (result.error !== undefined) read.error = result.error
-    if (result.name !== undefined) read.name = result.name
-    if (result.text !== undefined) read.text = result.text
-    if (result.totalChars !== undefined) read.totalChars = result.totalChars
-    if (result.offset !== undefined) read.offset = result.offset
-    return read
-  },
-  async readAttachmentImage(path) {
-    if (typeof path !== 'string' || path.length === 0 || path.length > 1024) {
-      throw new Error('Invalid attachment path.')
-    }
-    const result: unknown = await ipcRenderer.invoke(IPC_CHANNELS.filesReadImage, path)
-    if (
-      !isRecord(result) ||
-      typeof result.ok !== 'boolean' ||
-      !isOptionalString(result.base64) ||
-      !isOptionalString(result.mime) ||
-      !isOptionalString(result.error)
-    ) {
-      throw new Error('Invalid attachment image response.')
-    }
-    const image: AttachmentImageResult = { ok: result.ok }
-    if (result.base64 !== undefined) image.base64 = result.base64
-    if (result.mime !== undefined) image.mime = result.mime
-    if (result.error !== undefined) image.error = result.error
-    return image
-  },
-  getPathForFile(file) {
-    return webUtils.getPathForFile(file)
   },
 }
 
@@ -1051,34 +972,6 @@ function parseCopyEmfRequest(request: unknown): CopyEmfRequest {
     }),
     merges,
   }
-}
-
-function parseAttachmentAddResult(input: unknown): AttachmentAddResult {
-  if (
-    !isRecord(input) ||
-    !Array.isArray(input.accepted) ||
-    input.accepted.length > 50 ||
-    !Array.isArray(input.rejected) ||
-    input.rejected.length > 50 ||
-    input.rejected.some((reason) => typeof reason !== 'string')
-  ) {
-    throw new Error('Invalid attachment response.')
-  }
-  const accepted = input.accepted.map((meta): AttachmentMeta => {
-    if (
-      !isRecord(meta) ||
-      typeof meta.path !== 'string' ||
-      meta.path.length === 0 ||
-      typeof meta.name !== 'string' ||
-      meta.name.length === 0 ||
-      typeof meta.ext !== 'string' ||
-      !isNonnegativeInteger(meta.sizeBytes)
-    ) {
-      throw new Error('Invalid attachment metadata.')
-    }
-    return { path: meta.path, name: meta.name, ext: meta.ext, sizeBytes: meta.sizeBytes }
-  })
-  return { accepted, rejected: input.rejected as string[] }
 }
 
 /**

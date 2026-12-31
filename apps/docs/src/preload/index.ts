@@ -1,4 +1,5 @@
-import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
+import { contextBridge, ipcRenderer, webFrame } from 'electron'
+import { attachmentsApi } from '@genoffice/attachments/preload'
 import type { IpcRendererEvent } from 'electron'
 import { VIEW_IMAGE_CHANNEL, type MarkdownImage, type PdfInternalLink } from '../shared/ipc'
 import { toCommandMenuState, type CommandMenuState } from '../shared/commands'
@@ -319,19 +320,12 @@ const api: DesktopApi = {
   fetchImage: (url: string) => ipcRenderer.invoke('ai:fetch-image', url),
   aiGenerateImage: (op: { prompt: string; aspectRatio?: string }) =>
     ipcRenderer.invoke('docs:ai-generate-image', op),
-  pickAttachments: () => ipcRenderer.invoke('files:pick'),
-  addAttachmentPaths: (paths: string[]) => ipcRenderer.invoke('files:add', paths),
-  addPastedImage: (data: ArrayBuffer, ext: string) =>
-    ipcRenderer.invoke('files:add-pasted-image', data, ext),
+  ...attachmentsApi,
   copyImageToClipboard: (dataUrl: string, metaJson?: string) =>
     ipcRenderer.invoke('docs:copy-image-to-clipboard', dataUrl, metaJson),
-  readAttachment: (path: string, offset: number, maxChars: number) =>
-    ipcRenderer.invoke('files:read', path, offset, maxChars),
-  readAttachmentImage: (path: string) => ipcRenderer.invoke('files:read-image', path),
   kbList: () => ipcRenderer.invoke('kb:list'),
   kbSearch: (query: { q: string; limit?: number }) => ipcRenderer.invoke('kb:search', query),
   kbRead: (path: string, offset: number) => ipcRenderer.invoke('kb:read', { path, offset }),
-  getPathForFile: (file: File) => webUtils.getPathForFile(file),
   openNewTab: (openPath?: string | null) => ipcRenderer.invoke('win:new', openPath ?? null),
   openSourcePath: (path: string, opts?: { page?: number }) =>
     ipcRenderer.invoke('home:open-path', path, opts),

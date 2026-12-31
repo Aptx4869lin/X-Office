@@ -20,6 +20,9 @@ GenOffice authors.
 - **Several AI sources.** Add as many as you like, including several keys for
   one provider and your own servers. Switch in the settings or in the AI panel
   of any editor.
+- **Any file for the AI.** Every AI panel takes files of any type, chosen,
+  dropped or pasted: documents, spreadsheets, old Office formats, archives, mail,
+  source code.
 - **No usage statistics.** The analytics code, the GitHub star prompts and the
   update check are removed.
 - **Own name and icon.** The first launch takes over the settings and documents

@@ -78,7 +78,7 @@ import {
   type DocWriteSpec,
 } from './doc-writer'
 import { createSearchSkill } from './search-skill'
-import type { AttachedFile } from '../../shared/attachments'
+import type { AttachmentMeta } from '@genoffice/attachments'
 import {
   AttachedFiles,
   createAttachedFilesSkill,
@@ -86,7 +86,7 @@ import {
   storedFiles,
   useAttachedFiles,
   type MessageAttachments,
-} from './attached-files'
+} from '@genoffice/attachments/react'
 import { createElectronTransport } from './transport'
 import { EditQueueCard } from './EditQueueCard'
 import {
@@ -139,7 +139,7 @@ interface ChatEntry {
   /** pictures pasted into this message (session-only) */
   pictures?: readonly AttachedPicture[]
   /** files attached to this message */
-  files?: readonly AttachedFile[]
+  files?: readonly AttachmentMeta[]
   /** tokens the provider billed for this reply, summed across its turns (absent when unreported) */
   usage?: AiTokenUsageView
   /** the document before this run's first edit: the reply's roll-back point (session-only) */
@@ -230,7 +230,7 @@ export function AiPanel({
   const attachedSkillsRef = useRef(attachedSkills)
   attachedSkillsRef.current = attachedSkills
   const pictures = useAttachedPictures(MODEL_BRIDGE, lang)
-  const attached = useAttachedFiles(pictures)
+  const attached = useAttachedFiles(window.markdownApi, pictures)
   const attachedRef = useRef(attached)
   attachedRef.current = attached
   const [chat, setChat] = useState<ChatEntry[]>([])
@@ -327,7 +327,7 @@ export function AiPanel({
       text: string
       tools?: ToolActivity[]
       scope?: AiScopeQuoteData
-      files?: readonly AttachedFile[]
+      files?: readonly AttachmentMeta[]
     }>
   >([])
 
@@ -346,7 +346,7 @@ export function AiPanel({
     text: string,
     tools?: ToolActivity[],
     scope?: AiScopeQuoteData,
-    files?: readonly AttachedFile[],
+    files?: readonly AttachmentMeta[],
   ) => {
     const ids = chatIdsRef.current
     if (!window.projectApi) return
@@ -474,7 +474,7 @@ export function AiPanel({
           }),
         ),
         createSearchSkill(),
-        createAttachedFilesSkill(attached.readable, () => langRef.current),
+        createAttachedFilesSkill(window.markdownApi, attached.readable, () => langRef.current),
       ]),
       captureSnapshot: () => depsRef.current.getSnapshot(),
       systemSuffix: () => aiReplyStyleSuffix(() => aiLangDirective(langRef.current)),
@@ -1340,7 +1340,7 @@ export function AiPanel({
             </>
           }
           onPasteFiles={attached.paste}
-          waiting={pictures.reading > 0}
+          waiting={pictures.reading > 0 || attached.adding}
           onQueue={enqueueDraft}
           queuePlaceholder={AI_QUEUE_LABELS[lang].queuePlaceholder}
           value={prompt}

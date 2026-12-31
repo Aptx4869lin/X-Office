@@ -17,3 +17,11 @@ export interface ParsedFile {
 
 /** parse an attachment into plain text (or flag it as image / unsupported) */
 export function parseFileToText(filePath: string): Promise<ParsedFile>
+
+export interface ReadAnyFileOptions {
+  charset?: string | undefined
+  convertWorkbook?: ((path: string) => Promise<Uint8Array>) | undefined
+}
+
+/** the text of any file, or a line that says what it is */
+export function readAnyFile(path: string, opts?: ReadAnyFileOptions): Promise<string>

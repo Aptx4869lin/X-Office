@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import { attachmentsApi } from '@genoffice/attachments/preload'
 import type { IpcRendererEvent } from 'electron'
 import {
   MEASUREMENT_UNIT_CHANNELS,
@@ -216,21 +217,7 @@ const homeApi: HomeApi = {
   async kbRunCli(sessionId, request) {
     return ipcRenderer.invoke('kb:run-cli', { sessionId, ...request })
   },
-  async pickAttachments() {
-    return ipcRenderer.invoke('files:pick')
-  },
-  async addAttachmentPaths(paths) {
-    return ipcRenderer.invoke('files:add', paths)
-  },
-  async addPastedImage(data, ext) {
-    return ipcRenderer.invoke('files:add-pasted-image', data, ext)
-  },
-  async readAttachment(path, offset, maxChars) {
-    return ipcRenderer.invoke('files:read', path, offset, maxChars)
-  },
-  async readAttachmentImage(path) {
-    return ipcRenderer.invoke('files:read-image', path)
-  },
+  ...attachmentsApi,
   async aiGetSettings() {
     return ipcRenderer.invoke('ai:get-settings')
   },

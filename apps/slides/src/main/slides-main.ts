@@ -536,7 +536,7 @@ const lastSlidePaste = new Map<number, { afterIndex: number; undoLen: number; ch
 const GENERATED_PAGE_PREFIX = 'genpptx:'
 const issuedGeneratedPages = new Set<string>()
 import { audiencePresenterId, registerPresenterIpc } from './presenter-show'
-import { registerAttachmentIpc } from './attachments-ipc'
+import { registerAttachmentsIpc } from '@genoffice/attachments/main'
 
 export {
   configureSlidesRuntime,
@@ -7943,7 +7943,7 @@ export function registerSlidesIpc(): void {
   })
 
   // ── Chat attachments (slides:files-*) ──
-  registerAttachmentIpc()
+  registerAttachmentsIpc((wcId) => [sessions.get(wcId)?.path])
 
   // ── Presenter-view multi-screen show (registered inside registerSlidesIpc: shell
   // aggregate mode only calls this function) ──

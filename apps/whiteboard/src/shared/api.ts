@@ -1,3 +1,4 @@
+import type { AttachmentsApi } from '@genoffice/attachments'
 import type { AiSettings, AiStreamChunk, AiStreamRequest } from '@genoffice/ai-provider'
 import type { Lang } from '@genoffice/i18n'
 import type { AiPanelPrefs, AiPanelSide } from '@genoffice/ui/ai-panel-prefs'
@@ -130,7 +131,7 @@ export const WHITEBOARD_CHANNELS = {
   autoSaveDefaultChanged: 'app:auto-save-default-changed',
 } as const
 
-export interface WhiteboardAiApi {
+export interface WhiteboardAiApi extends AttachmentsApi {
   getSettings(): Promise<AiSettings>
   setSettings(value: AiSettings): Promise<void>
   getPanelPrefs(): Promise<AiPanelPrefs>

@@ -1,4 +1,5 @@
 import { builtInAiEnabled } from '@genoffice/ai-provider/browser'
+import { addGivenFiles } from '@genoffice/attachments'
 import { AI_MODEL_PICKER_STRINGS } from '@genoffice/ui'
 import { showToast } from '../components/toast-bus'
 import {
@@ -261,14 +262,6 @@ const EDIT_STARTER_PROMPTS: StringKey[] = [
 const PANEL_WIDTH_KEY = 'docs-ai-panel-width'
 
 /** persisted UI preference: highlight AI edits in yellow and ask for confirmation */
-
-/** Clipboard bitmap MIME → attachment extension (corresponds to ATTACHMENT_IMAGE_EXTS) */
-const PASTE_MIME_EXT: Record<string, string> = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/gif': 'gif',
-  'image/webp': 'webp',
-}
 
 /** File-type icons for attachment cards (Genspark attachment icon set); exts the
  *  attachment allowlist doesn't accept yet are mapped ahead so they light up when added */
@@ -1398,29 +1391,15 @@ export function AiPanel({
 
   const pickAttachments = async () => mergeAttachments(await window.desktop.pickAttachments())
 
+  /** dropped or pasted: any file, with a path or without */
+  const addFiles = async (files: File[]) =>
+    mergeAttachments(await addGivenFiles(window.desktop, files))
+
   const onDrop = async (e: React.DragEvent) => {
     e.preventDefault()
     e.stopPropagation()
     setDragOver(false)
-    const paths = Array.from(e.dataTransfer.files)
-      .map((f) => window.desktop.getPathForFile(f))
-      .filter(Boolean)
-    if (paths.length > 0) mergeAttachments(await window.desktop.addAttachmentPaths(paths))
-  }
-
-  /** Files pasted into the input: ones with a local path go through regular attachments; pure bitmaps like screenshots hit a temp file first */
-  const onPasteFiles = async (files: File[]) => {
-    const paths: string[] = []
-    for (const f of files) {
-      const p = window.desktop.getPathForFile(f)
-      if (p) {
-        paths.push(p)
-        continue
-      }
-      const ext = PASTE_MIME_EXT[f.type] ?? f.name.split('.').pop()?.toLowerCase() ?? 'bin'
-      mergeAttachments(await window.desktop.addPastedImage(await f.arrayBuffer(), ext))
-    }
-    if (paths.length > 0) mergeAttachments(await window.desktop.addAttachmentPaths(paths))
+    await addFiles(Array.from(e.dataTransfer.files))
   }
 
   const removeAttachment = (path: string) =>
@@ -2100,7 +2079,7 @@ export function AiPanel({
           onChange={setInput}
           onSend={run}
           onStop={cancel}
-          onPasteFiles={(files) => void onPasteFiles(files)}
+          onPasteFiles={(files) => void addFiles(files)}
           footerStart={
             <>
               <AiSkillsMenu

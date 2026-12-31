@@ -1,3 +1,4 @@
+import type { AttachmentsApi } from '@genoffice/attachments'
 import { z } from 'zod'
 import type { EncryptedOpenProblem } from './encrypted-open'
 import { normalizeCustomProfile } from '@genoffice/ai-provider/browser'
@@ -3612,44 +3613,13 @@ export type WorkbookCreateDocumentResult = z.infer<typeof workbookCreateDocument
 // ---- Chat attachments (local files fed to the agent via tools; same structure
 // as apps/docs and apps/slides) ----
 
-/** Image attachment extensions: no text extraction; read as base64 on send and
- * passed to the model as a multimodal image with the user message */
-export const ATTACHMENT_IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp'])
-
-export interface AttachmentMeta {
-  /** Absolute local path; the file never leaves the machine */
-  path: string
-  name: string
-  /** Lowercase extension, no dot */
-  ext: string
-  sizeBytes: number
-}
-
-export interface AttachmentAddResult {
-  accepted: AttachmentMeta[]
-  /** Per-file rejection reason (too large/unsupported type/unreadable) */
-  rejected: string[]
-}
-
-export interface AttachmentReadResult {
-  ok: boolean
-  error?: string
-  name?: string
-  /** Total character count of the extracted text */
-  totalChars?: number
-  /** The requested chunk */
-  text?: string
-  offset?: number
-}
-
-/** Raw bytes of an image attachment (multimodal input) */
-export interface AttachmentImageResult {
-  ok: boolean
-  /** raw base64 (no data: prefix) */
-  base64?: string
-  mime?: string
-  error?: string
-}
+export {
+  ATTACHMENT_IMAGE_EXTS,
+  type AttachmentAddResult,
+  type AttachmentImageResult,
+  type AttachmentMeta,
+  type AttachmentReadResult,
+} from '@genoffice/attachments'
 
 export type UiTheme = 'light' | 'dark' | 'system'
 
@@ -3692,7 +3662,7 @@ export interface McpCommandResult {
   error?: string
 }
 
-export interface DesktopApi {
+export interface DesktopApi extends AttachmentsApi {
   /** open any shell-routed document path (an AI answer's filenav citation) */
   openSourcePath(path: string, opts?: { page?: number }): Promise<void>
   /** current UI language (persisted by the shell in app-settings.json) */
@@ -3911,13 +3881,6 @@ export interface DesktopApi {
   /// Downloads an image URL in the main process (SSRF-guarded); null on failure
   fetchImage(url: string): Promise<{ base64: string; mime: string } | null>
   onAiStream(handler: (chunk: AiStreamChunk) => void): () => void
-  /// Chat attachments: multi-select file dialog (returns null on cancel)
-  pickAttachments(): Promise<AttachmentAddResult | null>
-  /// Validates dropped paths and returns attachment metadata
-  addAttachmentPaths(paths: string[]): Promise<AttachmentAddResult>
-  /// Persists a clipboard-pasted image (no local path) to a temp file and adds it
-  /// as an attachment
-  addPastedImage(data: ArrayBuffer, ext: string): Promise<AttachmentAddResult>
   /// Appends the copied range's EMF rendering to the Windows clipboard, so
   /// CAD paste dialogs offer it as a picture. A no-op off Windows and a
   /// silent failure without the helper: the EMF is an extra clipboard format,
@@ -3926,12 +3889,6 @@ export interface DesktopApi {
   /** Whether the copy EMF helper can run here; false everywhere but Windows
    *  with the sidecar present, so the renderer skips building the payload. */
   isCopyEmfAvailable(): Promise<boolean>
-  /// Reads one chunk of an attachment's extracted text
-  readAttachment(path: string, offset: number, maxChars: number): Promise<AttachmentReadResult>
-  /// Reads an image attachment as base64 for multimodal input (≤5MB)
-  readAttachmentImage(path: string): Promise<AttachmentImageResult>
-  /// Absolute path of a File dropped onto the window (Electron webUtils)
-  getPathForFile(file: File): string
 }
 
 export type MenuAction =

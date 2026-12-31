@@ -1,3 +1,4 @@
+import { addGivenFiles } from '@genoffice/attachments'
 import {
   aiPanelWidthAtPointer,
   AiModelPicker,
@@ -107,13 +108,6 @@ const EDIT_STARTERS = [
   ['aiStarterUnify', 'aiStarterUnifyPrompt'],
 ] as const
 
-/** clipboard bitmap MIME → attachment extension (matches ATTACHMENT_IMAGE_EXTS) */
-const PASTE_MIME_EXT: Record<string, string> = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/gif': 'gif',
-  'image/webp': 'webp',
-}
 const ATTACHMENT_CARD_ICONS: Record<string, string> = Object.fromEntries(
   (
     [
@@ -477,35 +471,22 @@ export const AiPanel = memo(function AiPanel({
     setAttachedSkills((prev) =>
       prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name],
     )
+  /** dropped or pasted: any file, with a path or without */
+  const addFiles = async (files: File[]) =>
+    mergeAttachments(await addGivenFiles(window.htmlApi, files))
+
   const onDrop = async (e: React.DragEvent) => {
     e.preventDefault()
     e.stopPropagation()
     setDragOver(false)
-    const paths = Array.from(e.dataTransfer.files)
-      .map((f) => window.htmlApi.getPathForFile(f))
-      .filter(Boolean)
-    if (paths.length > 0) mergeAttachments(await window.htmlApi.addAttachmentPaths(paths))
-  }
-  /** pasted files with a local path go through the regular route; pure bitmaps (screenshots) hit a temp file first */
-  const onPasteFiles = async (files: File[]) => {
-    const paths: string[] = []
-    for (const f of files) {
-      const path = window.htmlApi.getPathForFile(f)
-      if (path) {
-        paths.push(path)
-        continue
-      }
-      const ext = PASTE_MIME_EXT[f.type] ?? f.name.split('.').pop()?.toLowerCase() ?? 'bin'
-      mergeAttachments(await window.htmlApi.addPastedImage(await f.arrayBuffer(), ext))
-    }
-    if (paths.length > 0) mergeAttachments(await window.htmlApi.addAttachmentPaths(paths))
+    await addFiles(Array.from(e.dataTransfer.files))
   }
   /** a pasted base64 image (data: URL or a bare base64 dump) becomes a real attachment, not chat text */
   const onPasteText = (text: string): boolean => {
     const img = pastedBase64Image(text)
     if (!img) return false
     void window.htmlApi
-      .addPastedImage(img.bytes.buffer as ArrayBuffer, img.ext)
+      .addPastedFile(img.bytes.buffer as ArrayBuffer, img.ext)
       .then(mergeAttachments)
     return true
   }
@@ -1775,7 +1756,7 @@ export const AiPanel = memo(function AiPanel({
           onChange={setPrompt}
           onSend={() => send(prompt, undefined, false, undefined, undefined, true)}
           onStop={stop}
-          onPasteFiles={(files) => void onPasteFiles(files)}
+          onPasteFiles={(files) => void addFiles(files)}
           onPasteText={onPasteText}
           footerStart={
             <>

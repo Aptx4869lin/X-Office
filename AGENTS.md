@@ -4,6 +4,11 @@ This repository is a fork of `genspark-ai/genoffice`. `main` is our version;
 `upstream` is the official repository and is fetch-only. The full guide, in
 Chinese, is `fork/i18n/README.zh.md`.
 
+## Branches: ask before opening one
+
+Work directly on `main`. Always ask the user before opening a new branch. The
+one exception is syncing official updates, which may use a branch without asking.
+
 ## Syncing official updates
 
 When asked to sync upstream:
@@ -20,11 +25,11 @@ When asked to sync upstream:
 
 ## Testing: on GitHub, not on this computer
 
-The full test suite is slow and heats up the user's 8 GB Mac. Push the branch
-and open a pull request into `main` of our own fork
-(`gh pr create -R Aptx4869lin/X-Office --base main`, never upstream): the `CI`
-workflow runs every check and test there. Locally, run
+The full test suite is slow and heats up the user's 8 GB Mac. The `CI`
+workflow runs every check and test on GitHub when `main` is pushed. Locally, run
 only the few tests that cover the change, plus the macOS-only ones it touches.
+For work on a branch, open a pull request into `main` of our own fork
+(`gh pr create -R Aptx4869lin/X-Office --base main`, never upstream).
 
 Two workflows run on every pull request into `main` and every push to it. Both
 are free because the repository is public; the user decided to keep it public.
@@ -34,9 +39,10 @@ are free because the repository is public; the user decided to keep it public.
   `fork/mac-smoke.cjs` opens it with one file in every editor. Check a local
   build the same way: `node fork/mac-smoke.cjs "<path to X Office.app>"`.
 
-Merge only when both are green. To get just a Mac build, push a branch named
-`mac_*`. A run keeps the pictures of every editor and the finished app for seven
-days:
+Merge a branch only when both are green, unless the user says not to wait. After a
+push to `main`, look at the runs later and fix what fails. To get just a Mac
+build, run `gh workflow run mac.yml -R Aptx4869lin/X-Office --ref main`. A run
+keeps the pictures of every editor and the finished app for seven days:
 
 ```bash
 gh run list -R Aptx4869lin/X-Office --workflow mac.yml
@@ -79,6 +85,17 @@ for one vendor. The logic is in `packages/ai-provider/src/ai-sources.ts` and
 Endpoint rows of that pane. A vendor's first key stays in `providers`; further
 ones are `customEndpoints` entries with a `vendor` id, resolved by that
 vendor's own adapter.
+
+## Files in the AI panels
+
+Every AI panel takes files of any type through one implementation,
+`packages/attachments`: the dialog, drop and paste, the reading channels, the
+cards over the message box and the skill that reads. `readAnyFile` in
+`packages/file-parse/src/any-file.ts` recognises a file by its content and turns
+it into text, or says what it is when it holds none. The official apps each have
+a copy of their own with a list of allowed extensions. If a sync brings
+`files:pick`, `files:add` or `ATTACHMENT_EXTS` handlers back into an app, keep
+ours. `e2e/ai-attached-file.spec.ts` covers it.
 
 ## Our name: X Office
 

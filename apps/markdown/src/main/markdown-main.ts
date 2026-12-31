@@ -35,7 +35,7 @@ import {
 } from '@genoffice/electron-utils'
 import { createI18n, getUiLang } from '@genoffice/i18n'
 import { generateImageTool, documentMediaRoots } from '@genoffice/ai-search'
-import { registerAttachmentsIpc } from './attachments'
+import { registerAttachmentsIpc } from '@genoffice/attachments/main'
 import { ImageExportSessions } from './image-export'
 import { printMarkdownPdf } from './print-pdf'
 import { atomicWriteFile } from './atomic-write'
@@ -848,7 +848,7 @@ function registerMarkdownIpc(): void {
   ipcRegistered = true
 
   registerImageProtocol()
-  registerAttachmentsIpc(markdownFilePath)
+  registerAttachmentsIpc((wcId) => [markdownFilePath(wcId)])
 
   ipcMain.handle(MARKDOWN_CHANNELS.consumePending, (e) => {
     const pending = openPathByWc.get(e.sender.id) ?? null

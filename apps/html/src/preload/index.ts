@@ -1,5 +1,6 @@
 import type { AiPanelPrefs } from '@genoffice/ui'
-import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
+import { attachmentsApi } from '@genoffice/attachments/preload'
 import type { Lang } from '@genoffice/i18n'
 import type { AiStreamChunk } from '@genoffice/ai-provider'
 import type { ProjectApi } from '@genoffice/project-store'
@@ -56,13 +57,7 @@ const api: HtmlApi = {
   pickImage: () => ipcRenderer.invoke(HTML_CHANNELS.pickImage),
   saveImage: (data) => ipcRenderer.invoke(HTML_CHANNELS.saveImage, data),
   readImage: (src) => ipcRenderer.invoke(HTML_CHANNELS.readImage, src),
-  pickAttachments: () => ipcRenderer.invoke(HTML_CHANNELS.filesPick),
-  addAttachmentPaths: (paths) => ipcRenderer.invoke(HTML_CHANNELS.filesAdd, paths),
-  addPastedImage: (data, ext) => ipcRenderer.invoke(HTML_CHANNELS.filesAddPastedImage, data, ext),
-  readAttachment: (path, offset, maxChars) =>
-    ipcRenderer.invoke(HTML_CHANNELS.filesRead, path, offset, maxChars),
-  readAttachmentImage: (path) => ipcRenderer.invoke(HTML_CHANNELS.filesReadImage, path),
-  getPathForFile: (file) => webUtils.getPathForFile(file),
+  ...attachmentsApi,
   onExportRequest: (handler) => {
     const listener = (_e: Electron.IpcRendererEvent, format: ExportFormat) => handler(format)
     ipcRenderer.on(HTML_CHANNELS.exportRequest, listener)

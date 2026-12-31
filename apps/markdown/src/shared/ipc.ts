@@ -6,7 +6,7 @@ import type {
   AiStreamRequest,
   GenSparkAccountStatus,
 } from '@genoffice/ai-provider'
-import type { AttachmentsApi } from './attachments'
+import type { AttachmentsApi } from '@genoffice/attachments'
 import type { ExportImageMime } from './export-image-mime'
 
 export const MAX_PASTED_IMAGE_BYTES = 50 * 1024 * 1024

@@ -1,4 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import { attachmentsApi } from '@genoffice/attachments/preload'
+import { installDropOpenBridge } from '@genoffice/electron-utils/drop-open'
 import { AI_CHANNELS as ai, WHITEBOARD_CHANNELS as ipc, type WhiteboardApi } from '../shared/api'
 
 function subscribe<T>(channel: string, listener: (value: T) => void): () => void {
@@ -9,6 +11,7 @@ function subscribe<T>(channel: string, listener: (value: T) => void): () => void
 
 const api: WhiteboardApi = {
   ai: {
+    ...attachmentsApi,
     getSettings: () => ipcRenderer.invoke(ai.settings),
     setSettings: (settings) => ipcRenderer.invoke(ai.setSettings, settings),
     getPanelPrefs: () => ipcRenderer.invoke(ai.panelPrefs),
@@ -59,3 +62,6 @@ const api: WhiteboardApi = {
 }
 
 contextBridge.exposeInMainWorld('whiteboard', api)
+
+// records the files dropped or pasted here, which is what lets the AI panel read them
+installDropOpenBridge()
