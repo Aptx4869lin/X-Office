@@ -13,10 +13,19 @@ When asked to sync upstream:
    separate `sync/<version>` branch.
 2. On a conflict, keep our changes and the official update where both fit. If
    they cannot coexist, list the choices and ask the user.
-3. Run `npm ci`, `npm run typecheck` and `npm test` before the branch goes
-   into `main`. Report any failure.
+3. Let CI pass on a pull request before the branch goes into `main` (see
+   "Testing" below). Report any failure.
 4. Merge into `main` with the official history intact. Never squash or rebase
    a sync branch, and never discard our commits to match upstream.
+
+## Testing: on GitHub, not on this computer
+
+The full test suite is slow and heats up the user's 8 GB Mac. Push the branch
+and open a pull request into `main` of our own fork
+(`gh pr create -R Aptx4869lin/X-Office --base main`, never upstream): the `CI`
+workflow runs every check and test there. Merge once it is green. Locally, run
+only the few tests that cover the change, plus the macOS-only ones it touches.
+Building and installing the app still happens on the Mac.
 
 ## Keeping future syncs easy
 
