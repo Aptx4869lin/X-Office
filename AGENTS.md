@@ -67,7 +67,9 @@ own icon files back, run `node fork/brand/icon/make-icons.mjs`.
 
 GitHub shows `.github/README.md` as the front page, so the official `README.md`
 stays untouched. Keep it and its Chinese version `fork/i18n/X-OFFICE.zh.md` in
-step with our features.
+step with our features. Our own documentation is English and Chinese only; add
+no other languages. The official translations in `docs/i18n` are upstream's:
+neither edit nor delete them.
 
 ## Limits
 
