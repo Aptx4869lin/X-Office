@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AiSettings } from '@genoffice/ai-provider'
+import { builtInAiEnabled } from '@genoffice/ai-provider/browser'
 import type { RenderSlide } from '@genoffice/pptx-render'
 import { NARRATION_OWN_VOICE, voiceSpeed } from '@genoffice/pptx-engine/narration-text'
 import type {
@@ -14,7 +15,8 @@ import type {
   NarrationVoice,
 } from '../../shared/ipc'
 import { showToast } from '../components/toast-bus'
-import { t } from '../i18n/locale'
+import { byokStrings } from '@genoffice/i18n'
+import { getLang, t } from '../i18n/locale'
 import {
   generateNarration,
   rewriteNarration,
@@ -32,6 +34,8 @@ export type NarrationBusy =
   | { kind: 'rewrite' }
 
 export interface NarrationState {
+  /** A speech service can voice the script; without one it is written and edited only */
+  canVoice: boolean
   prefs: NarrationPrefs
   setPrefs: (patch: Partial<NarrationPrefs>) => void
   voices: NarrationVoice[]
@@ -180,7 +184,8 @@ export function useNarration(host: {
         : { voice: p.voice ?? '', speed: p.speed }),
     })
     if (r.slides) hostRef.current.applyDeck(r.slides)
-    if (r.error === 'signin') showToast(t('narrSignIn'), 'error')
+    if (r.error === 'signin')
+      showToast(builtInAiEnabled() ? t('narrSignIn') : byokStrings(getLang()).noVoice, 'error')
     else if (r.error === 'ownvoice') showToast(t('narrVoiceOwnMissing'), 'error')
     else if (r.error && r.error !== 'cancelled' && r.error !== 'busy')
       showToast(t('narrVoiceFailed', { error: r.error }), 'error')
@@ -295,6 +300,7 @@ export function useNarration(host: {
   }, [])
 
   return {
+    canVoice: builtInAiEnabled(),
     prefs,
     setPrefs,
     voices,

@@ -1,3 +1,5 @@
+import { builtInAiEnabled } from '@genoffice/ai-provider/browser'
+import { AI_MODEL_PICKER_STRINGS } from '@genoffice/ui'
 import {
   aiPanelWidthAtPointer,
   AiModelPicker,
@@ -2214,12 +2216,12 @@ export function AiPanel({
         onPointerDown={startResize}
         role="separator"
         aria-orientation="vertical"
-        aria-label={t('aiPanelTitle')}
+        aria-label="AI"
       />
       <div className="ai-panel-header">
         <span className="ai-panel-title">
           <GensparkMark size={22} />
-          {t('aiPanelTitle')}
+          AI
         </span>
         <div className="ai-panel-header-actions">
           {(chat.length > 0 || historicChat.length > 0) && (
@@ -2301,7 +2303,7 @@ export function AiPanel({
                   {p}
                 </button>
               ))}
-              {!deckEmpty && onNarrate && (
+              {!deckEmpty && onNarrate && builtInAiEnabled() && (
                 <button className="ai-starter" onClick={onNarrate}>
                   {t('narrAiBtn')}
                 </button>
@@ -2399,8 +2401,15 @@ export function AiPanel({
                 <div className="ai-msg-error">{t('aiMsgError', { error: entry.error })}</div>
               )}
               {entry.loginRequired && (
-                <button className="ai-login-btn" onClick={() => void window.slidesApi.aiGskLogin()}>
-                  {t('aiGskLoginBtn')}
+                <button
+                  className="ai-login-btn"
+                  onClick={() =>
+                    void (builtInAiEnabled()
+                      ? window.slidesApi.aiGskLogin()
+                      : window.slidesApi.openAiModelSettings())
+                  }
+                >
+                  {builtInAiEnabled() ? t('aiGskLoginBtn') : AI_MODEL_PICKER_STRINGS[lang].manage}
                 </button>
               )}
               {entry.deckProgress && <DeckProgressCard progress={entry.deckProgress} />}

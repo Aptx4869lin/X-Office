@@ -113,7 +113,7 @@ export function FilmScript({
   let n = 0
   return (
     <aside className="film-script">
-      <VoicePicker narration={narration} />
+      {narration.canVoice && <VoicePicker narration={narration} />}
       <ScriptTools
         playing={playing}
         canListen={ready}

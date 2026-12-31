@@ -19,6 +19,7 @@ const REWRITES: ReadonlyArray<
 export function ScriptTools({
   playing,
   canListen,
+  canVoice = true,
   staleCount,
   working,
   canWrite,
@@ -28,6 +29,8 @@ export function ScriptTools({
 }: {
   playing: boolean
   canListen: boolean
+  /** False without a speech service: the button that voices the script is left out */
+  canVoice?: boolean
   /** How many sentences wait to be voiced */
   staleCount: number
   working: boolean
@@ -45,13 +48,15 @@ export function ScriptTools({
       <button disabled={working || !canListen} onClick={onListen}>
         {playing ? `■ ${t('narrStop')}` : `▶ ${t('narrListen')}`}
       </button>
-      <button
-        className={staleCount ? 'narr-due' : ''}
-        disabled={working || staleCount === 0}
-        onClick={onVoice}
-      >
-        {t('narrVoiceN', { n: staleCount })}
-      </button>
+      {canVoice && (
+        <button
+          className={staleCount ? 'narr-due' : ''}
+          disabled={working || staleCount === 0}
+          onClick={onVoice}
+        >
+          {t('narrVoiceN', { n: staleCount })}
+        </button>
+      )}
       <div className="narr-menu-wrap">
         <button
           disabled={working || !canWrite}

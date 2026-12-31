@@ -1,3 +1,4 @@
+import { builtInAiEnabled } from '@genoffice/ai-provider/browser'
 import { useEffect, useRef, useState } from 'react'
 import appIcon from './assets/app-icon.png'
 import { useI18n } from './locale'
@@ -26,7 +27,7 @@ interface Slide {
   art: 'logo' | 'gift' | 'check'
 }
 
-const SLIDES: readonly Slide[] = [
+const ALL_SLIDES: readonly Slide[] = [
   { titleKey: 'onbTitle1', subtitleKey: 'onbSubtitle1', bodyKey: 'onbBody1', art: 'logo' },
   { titleKey: 'onbTitle2', subtitleKey: 'onbBody2', showOffer: true, art: 'gift' },
   {
@@ -39,6 +40,13 @@ const SLIDES: readonly Slide[] = [
     art: 'check',
   },
 ]
+
+// without the hosted AI there are no credits to offer or to warn about
+const SLIDES: readonly Slide[] = builtInAiEnabled()
+  ? ALL_SLIDES
+  : ALL_SLIDES.filter((s) => !s.showOffer).map((s) =>
+      s.bodyKey === 'onbNote3' ? { ...s, bodyKey: undefined } : s,
+    )
 
 /** render `**emphasized**` segments of a localized string as <strong> */
 function renderEmphasis(text: string) {

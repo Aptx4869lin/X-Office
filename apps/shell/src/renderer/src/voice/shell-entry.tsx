@@ -1,3 +1,5 @@
+import { builtInAiEnabled } from '@genoffice/ai-provider/browser'
+import { byokStrings } from '@genoffice/i18n'
 import { useEffect, useState } from 'react'
 import { VOICE_SUMMON_SHORTCUT, type VoiceShellApi } from '../../../shared/voice-shell-api'
 import { useI18n, type TFunc } from '../locale'
@@ -41,16 +43,19 @@ export function VoiceSettingsSection({
   languages: ReadonlyArray<{ value: string; label: string }>
 }) {
   const [enabled, setEnabled] = useVoiceEnabled()
+  const { lang } = useI18n()
   if (!api()) return null
   return (
     <>
-      <VoiceOwnVoiceSettings api={api()!} languages={languages} />
+      {builtInAiEnabled() && <VoiceOwnVoiceSettings api={api()!} languages={languages} />}
       <div className="set-pane-subhead set-voice-models-head">
         <h4 className="set-pane-subtitle">{t('setVoiceControl')}</h4>
       </div>
       <div className="set-field">
         <div className="set-field-text">
-          <div className="set-field-desc">{t('setVoiceControlDesc')}</div>
+          <div className="set-field-desc">
+            {builtInAiEnabled() ? t('setVoiceControlDesc') : byokStrings(lang).voiceDesc}
+          </div>
         </div>
         <button
           className="set-switch"

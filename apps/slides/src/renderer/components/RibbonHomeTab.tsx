@@ -1,4 +1,5 @@
 /** Home tab of the slides ribbon. Extracted from Ribbon.tsx. */
+import { builtInAiEnabled } from '@genoffice/ai-provider/browser'
 import { Fragment, useState } from 'react'
 import { platformShortcuts } from '@genoffice/i18n'
 import {
@@ -107,7 +108,7 @@ export function RibbonAiCard({ rb, locked }: { rb: RibbonTabCtx; locked: boolean
   } = rb
   return (
     <div className="ribbon-body ribbon-ai-card" inert={locked}>
-      <Group label="Genspark" groupId="ai">
+      <Group label="AI" groupId="ai">
         <div className="rb-drop-wrap">
           <button
             className={`rb-big rb-split ai-entry${aiOpen ? ' active' : ''}`}
@@ -121,7 +122,7 @@ export function RibbonAiCard({ rb, locked }: { rb: RibbonTabCtx; locked: boolean
               <span
                 className={`rb-caret-hit${homeDrop === 'aiActions' ? ' active' : ''}`}
                 role="button"
-                aria-label="Genspark"
+                aria-label="AI"
                 aria-haspopup="menu"
                 aria-expanded={homeDrop === 'aiActions'}
                 onMouseDown={(e) => {
@@ -137,7 +138,7 @@ export function RibbonAiCard({ rb, locked }: { rb: RibbonTabCtx; locked: boolean
                 <RbCaret />
               </span>
             </span>
-            <span>Genspark</span>
+            <span>AI</span>
           </button>
           {homeDrop === 'aiActions' && (
             <div
@@ -163,22 +164,24 @@ export function RibbonAiCard({ rb, locked }: { rb: RibbonTabCtx; locked: boolean
                   ['narrAiBtn', <IconAiNarratedVideo key="n" />, () => onNarrGenerate()],
                   ['filmAiBtn', <IconAiShortFilm key="s" />, () => onFilm()],
                 ] as const
-              ).map(([label, icon, run]) => (
-                <button
-                  key={label}
-                  role="menuitem"
-                  disabled={!hasDoc || deckEmpty}
-                  onClick={() => {
-                    setInsertDrop(null)
-                    run()
-                  }}
-                >
-                  <span className="rb-menu-glyph ai-feature-icon" aria-hidden="true">
-                    {icon}
-                  </span>
-                  {t(label)}
-                </button>
-              ))}
+              )
+                .filter(([label]) => label !== 'narrAiBtn' || builtInAiEnabled())
+                .map(([label, icon, run]) => (
+                  <button
+                    key={label}
+                    role="menuitem"
+                    disabled={!hasDoc || deckEmpty}
+                    onClick={() => {
+                      setInsertDrop(null)
+                      run()
+                    }}
+                  >
+                    <span className="rb-menu-glyph ai-feature-icon" aria-hidden="true">
+                      {icon}
+                    </span>
+                    {t(label)}
+                  </button>
+                ))}
             </div>
           )}
         </div>

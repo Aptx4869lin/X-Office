@@ -1,5 +1,6 @@
 /** Main-process i18n strings for GenOffice Slides (dialogs, native menus, export, autosave prompts). */
-import { createI18n, getUiLang } from '@genoffice/i18n'
+import { builtInAiEnabled } from '@genoffice/ai-provider'
+import { byokStrings, createI18n, getUiLang } from '@genoffice/i18n'
 
 export const tMain = createI18n({
   zh: {
@@ -3086,4 +3087,6 @@ export const tMain = createI18n({
 
 /** Translate with the current UI language. */
 export const tm = (key: Parameters<typeof tMain>[1], params?: Parameters<typeof tMain>[2]) =>
-  tMain(getUiLang(), key, params)
+  key === 'errGskNotLoggedIn' && !builtInAiEnabled()
+    ? byokStrings(getUiLang()).needsProvider
+    : tMain(getUiLang(), key, params)

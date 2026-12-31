@@ -11,6 +11,7 @@
  * callers should fall back to other implementations (e.g. Serper search).
  */
 
+import { builtInAiEnabled } from '@genoffice/ai-provider'
 import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, unwatchFile, watchFile, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -92,6 +93,7 @@ function electronCompatArgs(): string[] {
  * and must not silently undo GenOffice sign-out.
  */
 export function gskApiKey(): string {
+  if (!builtInAiEnabled()) return ''
   const env = process.env.GSK_API_KEY
   if (env && !rejectedKeys.has(env)) return env
   const own = genofficeApiKey()

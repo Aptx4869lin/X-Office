@@ -460,8 +460,7 @@ async function narrate(
   ctx: CommandContext,
 ): Promise<CommandResult> {
   const cloudHint = {
-    suggestion:
-      'sign in to Genspark in the GenOffice app (the voice service has no BYOK provider yet)',
+    suggestion: 'this build has no voice service; write the script without voicing it',
   }
   if (flagBool(args, 'voices')) {
     await prepareCloud(ctx.env)

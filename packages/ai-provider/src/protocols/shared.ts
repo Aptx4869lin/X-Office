@@ -1,4 +1,5 @@
 import type { AgentToolCall } from '@genoffice/agent-core'
+import { builtInAiEnabled } from '../builtin-ai'
 import type { AiTokenUsage } from '../types'
 
 // ---- endpoint URL composition ----
@@ -459,7 +460,8 @@ export function throwIfCreditsNotice(bodyText: string): void {
     return // unparseable bodies are the emit helpers' problem
   }
   const notice = creditsNoticeText(parsed)
-  if (notice) throw new AiCreditsError(notice)
+  // the localized message sends the user to Genspark; a vendor's own notice says where to go
+  if (notice) throw builtInAiEnabled() ? new AiCreditsError(notice) : new Error(notice)
 }
 
 /** A swallowed member boundary inside a string: `…", "key": …`. */

@@ -369,10 +369,12 @@ export function FilmDialog({
                       ))}
                     </div>
                   </div>
-                  <div className="dlg-field">
-                    <span className="dlg-label">{t('narrVoiceLabel')}</span>
-                    <VoicePicker narration={narration} />
-                  </div>
+                  {narration.canVoice && (
+                    <div className="dlg-field">
+                      <span className="dlg-label">{t('narrVoiceLabel')}</span>
+                      <VoicePicker narration={narration} />
+                    </div>
+                  )}
                   <label className="dlg-field">
                     <span className="dlg-label">{t('narrDlgFocus')}</span>
                     <textarea

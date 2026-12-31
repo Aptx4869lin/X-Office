@@ -1,3 +1,4 @@
+import { builtInAiEnabled } from '@genoffice/ai-provider/browser'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   createIpcTransport,
@@ -259,6 +260,7 @@ export function AiPanel({
 
   async function login() {
     setError('')
+    if (!builtInAiEnabled()) return void api.openModelSettings().catch(() => {})
     setWaitingForLogin(true)
     try {
       await api.gskLogin()
@@ -499,8 +501,8 @@ export function AiPanel({
       className="whiteboard-ai"
       data-side={side}
       hidden={!open}
-      title="Genspark"
-      aria-label="Genspark"
+      title="AI"
+      aria-label="AI"
       actions={
         <>
           {(history.length > 0 || failed) && (

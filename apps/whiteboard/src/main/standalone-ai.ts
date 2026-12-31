@@ -76,7 +76,7 @@ export function registerStandaloneAi(): void {
     }
     const apiKey = gskApiKey()
     if (!apiKey) {
-      send({ type: 'error', error: 'Sign in to Genspark first.' })
+      send({ type: 'error', error: 'No AI provider is configured.' })
       return
     }
     const controller = new AbortController()

@@ -1,3 +1,5 @@
+import { builtInAiEnabled } from '@genoffice/ai-provider/browser'
+import { SlidersIcon } from './SlidersIcon'
 import { OPENABLE_FAMILIES } from '@genoffice/electron-utils/openable-files'
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
@@ -1033,11 +1035,13 @@ function AccountEntry({
         aria-haspopup="dialog"
         aria-expanded={settingsOpen}
         data-tip={
-          loggedIn
-            ? email || t('loggedInGenspark')
-            : waiting
-              ? t('waitingLogin')
-              : (errorText ?? t('loginGenspark'))
+          !builtInAiEnabled()
+            ? t('settings')
+            : loggedIn
+              ? email || t('loggedInGenspark')
+              : waiting
+                ? t('waitingLogin')
+                : (errorText ?? t('loginGenspark'))
         }
         aria-label={t('settings')}
       >
@@ -1066,6 +1070,8 @@ function AccountEntry({
             </svg>
           ) : loggedIn ? (
             initial
+          ) : !builtInAiEnabled() ? (
+            <SlidersIcon className="account-avatar-person" />
           ) : (
             <PersonIcon className="account-avatar-person" />
           )}
@@ -1075,13 +1081,15 @@ function AccountEntry({
         </span>
         <span className="account-text">
           <span className="account-name">
-            {loggedIn
-              ? email
-                ? email.split('@')[0]
-                : t('loggedIn')
-              : waiting
-                ? t('waitingShort')
-                : t('login')}
+            {!builtInAiEnabled()
+              ? t('settings')
+              : loggedIn
+                ? email
+                  ? email.split('@')[0]
+                  : t('loggedIn')
+                : waiting
+                  ? t('waitingShort')
+                  : t('login')}
           </span>
           {!loggedIn && !waiting && errorText && (
             <span className="account-sub error">{errorText}</span>

@@ -1,3 +1,5 @@
+import { builtInAiEnabled } from '@genoffice/ai-provider/browser'
+import { AI_MODEL_PICKER_STRINGS } from '@genoffice/ui'
 import {
   aiPanelWidthAtPointer,
   AiModelPicker,
@@ -459,12 +461,12 @@ export function AiChatPanel({
         onPointerDown={startResize}
         role="separator"
         aria-orientation="vertical"
-        aria-label={t('aiGensparkAccount')}
+        aria-label="AI"
       />
       <header className="ai-panel-header">
         <span className="ai-panel-title">
           <GensparkMark size={22} />
-          Genspark
+          AI
         </span>
         <div className="ai-panel-header-actions">
           {(chat.length > 0 || historicChat.length > 0) && (
@@ -607,9 +609,13 @@ export function AiChatPanel({
                 {entry.loginRequired && (
                   <button
                     className="ai-login-btn"
-                    onClick={() => void window.desktopApi.aiGskLogin()}
+                    onClick={() =>
+                      void (builtInAiEnabled()
+                        ? window.desktopApi.aiGskLogin()
+                        : window.desktopApi.openAiModelSettings())
+                    }
                   >
-                    {t('aiGskLoginBtn')}
+                    {builtInAiEnabled() ? t('aiGskLoginBtn') : AI_MODEL_PICKER_STRINGS[lang].manage}
                   </button>
                 )}
                 {/* reply footer, once the run ends: the roll-back action, and the request's token total at the far end */}

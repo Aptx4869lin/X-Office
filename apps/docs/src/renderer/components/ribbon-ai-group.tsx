@@ -123,11 +123,11 @@ export function AiRibbonGroup({
             <span className="rb-big-icon">
               <GensparkMark size={26} />
             </span>
-            <span>Genspark</span>
+            <span>AI</span>
           </button>
           <button
             className={`rb-big-split-caret ${open ? 'active' : ''}`}
-            aria-label="Genspark"
+            aria-label="AI"
             aria-haspopup="menu"
             aria-expanded={open}
             onClick={() => setDropdown((v) => (v === MENU ? null : MENU))}
@@ -154,7 +154,7 @@ export function AiRibbonGroup({
           )}
         </div>
       </div>
-      <div className="ribbon-group-label">Genspark</div>
+      <div className="ribbon-group-label">AI</div>
     </div>
   )
 }

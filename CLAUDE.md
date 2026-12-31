@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+@AGENTS.md
+
 Guidance for AI agents and human contributors working in this repo.
 
 ## Theming rules (mandatory)

@@ -12,7 +12,13 @@ import {
   clampAiCustomFontSize,
 } from '@genoffice/ui'
 import type { AiFontSize, AiPanelPrefs, AiPanelSide, AiReplyStyle } from '@genoffice/ui'
-import { getProviderAdapter, liveModelList, thinkingShapeFor } from '@genoffice/ai-provider/browser'
+import {
+  builtInAiEnabled,
+  getProviderAdapter,
+  liveModelList,
+  thinkingShapeFor,
+} from '@genoffice/ai-provider/browser'
+import { byokStrings } from '@genoffice/i18n'
 import type {
   DecisionEndpoint,
   DefaultAppStatus,
@@ -441,6 +447,7 @@ function foldModels(providerId: string, models: string[], defaultModel = '') {
 
 /** AI model pane: provider / model / key / base URL, saved to userData/ai-settings.json */
 function AiModelPane({ t }: { t: TFunc }) {
+  const { lang } = useI18n()
   const [catalog, setCatalog] = useState<AiCatalogEntry[]>(
     () => window.aiOffice.getAiProviders?.() ?? [],
   )
@@ -489,6 +496,11 @@ function AiModelPane({ t }: { t: TFunc }) {
         // genspark+off file itself, judged on the raw stored provider.
         if (s.provider === 'genspark' && s.gskToolsEnabled === false) {
           s = { ...s, gskToolsEnabled: true }
+        }
+        // nothing configured yet: start on the first provider that takes a key
+        if (s.provider === 'genspark' && !builtInAiEnabled()) {
+          const first = window.aiOffice.getAiProviders?.().find((c) => !c.needsCliPath)
+          if (first) s = { ...s, provider: first.id }
         }
         setSettings(s)
         const codex = s.providers.codex
@@ -827,7 +839,13 @@ function AiModelPane({ t }: { t: TFunc }) {
         />
       </div>
       <div className="set-field-desc set-ai-note">
-        {isGenspark ? t('setAiGensparkHint') : isCodex ? t('setAiCodexHint') : t('setAiByokNote')}
+        {isGenspark
+          ? t('setAiGensparkHint')
+          : isCodex
+            ? t('setAiCodexHint')
+            : builtInAiEnabled()
+              ? t('setAiByokNote')
+              : byokStrings(lang).chatNote}
       </div>
       {meta?.needsBaseUrl && (
         <>
@@ -1232,26 +1250,28 @@ function AiModelPane({ t }: { t: TFunc }) {
           />
         </NumberSpin>
       </div>
-      <div className="set-field">
-        <div className="set-field-text">
-          <div className="set-field-stack">
-            <div className="set-field-label">{t('setAiGskTools')}</div>
-            <div className="set-field-desc">{t('setAiGskToolsDesc')}</div>
+      {builtInAiEnabled() && (
+        <div className="set-field">
+          <div className="set-field-text">
+            <div className="set-field-stack">
+              <div className="set-field-label">{t('setAiGskTools')}</div>
+              <div className="set-field-desc">{t('setAiGskToolsDesc')}</div>
+            </div>
           </div>
+          {/* locked on with the genspark provider — chat runs through gsk anyway */}
+          <button
+            className="set-switch"
+            role="switch"
+            aria-checked={settings.gskToolsEnabled !== false}
+            aria-label={t('setAiGskTools')}
+            disabled={isGenspark}
+            onClick={() => {
+              setSettings({ ...settings, gskToolsEnabled: settings.gskToolsEnabled === false })
+              touch()
+            }}
+          />
         </div>
-        {/* locked on with the genspark provider — chat runs through gsk anyway */}
-        <button
-          className="set-switch"
-          role="switch"
-          aria-checked={settings.gskToolsEnabled !== false}
-          aria-label={t('setAiGskTools')}
-          disabled={isGenspark}
-          onClick={() => {
-            setSettings({ ...settings, gskToolsEnabled: settings.gskToolsEnabled === false })
-            touch()
-          }}
-        />
-      </div>
+      )}
     </>
   )
 }
@@ -1300,12 +1320,19 @@ function AiMediaPane({
   onFileSearchChange?: () => void
   focusBlock?: TestedBlock
 }) {
-  const [mediaCatalog] = useState<AiMediaProviderMeta[]>(
+  const { lang } = useI18n()
+  const byok = builtInAiEnabled() ? null : byokStrings(lang)
+  const [storedMediaCatalog] = useState<AiMediaProviderMeta[]>(
     () => window.aiOffice.getAiMediaProviders?.() ?? [],
   )
-  const [searchCatalog] = useState<AiSearchProviderMeta[]>(
+  const [storedSearchCatalog] = useState<AiSearchProviderMeta[]>(
     () => window.aiOffice.getAiSearchProviders?.() ?? [],
   )
+  // the 'genspark' entry stands for "no provider chosen" here: named as what it does
+  const named = <T extends { id: string; label: string }>(list: T[], label?: string) =>
+    label ? list.map((m) => (m.id === 'genspark' ? { ...m, label } : m)) : list
+  const mediaCatalog = named(storedMediaCatalog, byok?.notSet)
+  const searchCatalog = named(storedSearchCatalog, byok?.searchFree)
   const [settings, setSettings] = useState<AiSettings | null>(null)
   const [fileSearch, setFileSearchState] = useState<FileSearchSettings | null>(null)
   const [dirty, setDirty] = useState(false)
@@ -1445,8 +1472,15 @@ function AiMediaPane({
         () => window.aiOffice.testFileSearchRerank?.(fileSearch) ?? Promise.resolve(fallback),
       ])
     }
+    // a capability nobody set up has nothing to test
+    const unset = (block: TestedBlock) =>
+      !!byok &&
+      ((block === 'image' && media.imageProvider === 'genspark') ||
+        (block === 'analysis' && media.analysisProvider === 'genspark') ||
+        (block === 'video' && media.videoAnalysisProvider === 'genspark'))
     await Promise.all(
       blocks.map(async ([block, run]) => {
+        if (unset(block)) return
         try {
           results[block] = await run()
         } catch (error) {
@@ -1534,7 +1568,7 @@ function AiMediaPane({
           label: c.label,
           render: (
             <>
-              <ProviderLogo id={c.id} />
+              {!(byok && c.id === 'genspark') && <ProviderLogo id={c.id} />}
               {c.label}
             </>
           ),
@@ -1694,7 +1728,7 @@ function AiMediaPane({
         {subhead(cap, title)}
         {providerRow(title, id, options, pick)}
         <div className="set-field-desc set-ai-note">
-          {id === 'genspark' ? t('setAiMediaGensparkHint') : meta.description}
+          {id === 'genspark' ? (byok?.mediaHint ?? t('setAiMediaGensparkHint')) : meta.description}
         </div>
         {id !== 'genspark' && (
           <>
@@ -1743,7 +1777,7 @@ function AiMediaPane({
         )}
         <div className="set-field-desc set-ai-note">
           {search.provider === 'genspark'
-            ? t('setAiSearchGensparkHint')
+            ? (byok?.searchHint ?? t('setAiSearchGensparkHint'))
             : search.provider === 'gensearch'
               ? t('setAiSearchGenSearchHint')
               : search.provider === 'parallel'
@@ -1971,7 +2005,9 @@ export function SettingsModal({
 }: SettingsModalProps) {
   const { lang, setLang, t } = useI18n()
   const replyStyleLabels = AI_REPLY_STYLE_LABELS[lang] ?? AI_REPLY_STYLE_LABELS.en
-  const [section, setSection] = useState<SectionId>(target?.section ?? 'account')
+  const [section, setSection] = useState<SectionId>(
+    target?.section ?? (builtInAiEnabled() ? 'account' : 'aiModel'),
+  )
   const navRef = useRef<HTMLElement | null>(null)
   const navPill = useSlidingIndicator(navRef, '.set-nav-item.active', section)
   useEffect(() => {
@@ -2213,7 +2249,7 @@ export function SettingsModal({
             <div className="set-nav-label" aria-hidden="true">
               {t('settings')}
             </div>
-            {SECTIONS.map((s) => (
+            {SECTIONS.filter((s) => s.id !== 'account' || builtInAiEnabled()).map((s) => (
               <button
                 key={s.id}
                 className={`set-nav-item${section === s.id ? ' active' : ''}`}
@@ -2227,27 +2263,33 @@ export function SettingsModal({
                 )}
               </button>
             ))}
-            <button type="button" className="set-nav-account" onClick={() => setSection('account')}>
-              <span className="set-nav-avatar" aria-hidden="true">
-                {loggedIn ? (
-                  (authorName.value || authorName.fallback || email || '?')
-                    .slice(0, 1)
-                    .toUpperCase()
-                ) : (
-                  <PersonIcon className="set-nav-avatar-person" />
-                )}
-              </span>
-              <span className="set-nav-account-text">
-                <span className="set-nav-account-name">
-                  {loggedIn
-                    ? authorName.value || authorName.fallback || t('setSecAccount')
-                    : loginWaiting
-                      ? t('waitingShort')
-                      : t('login')}
+            {builtInAiEnabled() && (
+              <button
+                type="button"
+                className="set-nav-account"
+                onClick={() => setSection('account')}
+              >
+                <span className="set-nav-avatar" aria-hidden="true">
+                  {loggedIn ? (
+                    (authorName.value || authorName.fallback || email || '?')
+                      .slice(0, 1)
+                      .toUpperCase()
+                  ) : (
+                    <PersonIcon className="set-nav-avatar-person" />
+                  )}
                 </span>
-                {loggedIn && <span className="set-nav-account-email">{email}</span>}
-              </span>
-            </button>
+                <span className="set-nav-account-text">
+                  <span className="set-nav-account-name">
+                    {loggedIn
+                      ? authorName.value || authorName.fallback || t('setSecAccount')
+                      : loginWaiting
+                        ? t('waitingShort')
+                        : t('login')}
+                  </span>
+                  {loggedIn && <span className="set-nav-account-email">{email}</span>}
+                </span>
+              </button>
+            )}
           </nav>
           <div
             className={'set-pane' + (section === 'aiModel' ? ' set-pane-ai-model' : '')}

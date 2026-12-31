@@ -55,6 +55,7 @@ export {
   resolveCustomProfile,
 } from './custom-profile'
 export type { ResolvedCustomProfile } from './custom-profile'
+export { builtInAiEnabled, setBuiltInAiForTests, withoutBuiltInAi } from './builtin-ai'
 export { resolveProfileCredential } from './credential-env'
 export type { EnvLookup } from './credential-env'
 export {

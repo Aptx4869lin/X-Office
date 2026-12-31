@@ -1,3 +1,5 @@
+import { builtInAiEnabled } from '@genoffice/ai-provider/browser'
+import { AI_MODEL_PICKER_STRINGS } from '@genoffice/ui'
 import { showToast } from '../components/toast-bus'
 import {
   aiPanelWidthAtPointer,
@@ -1520,7 +1522,7 @@ export function AiPanel({
   return (
     <GensparkPanel
       ref={asideRef}
-      title={t('aiPanelTitle')}
+      title="AI"
       style={{ width: '100%' }}
       dir={isRtl ? 'rtl' : undefined}
       className={`${dragOver ? 'ai-panel-dragover' : ''}${resizing ? ' ai-panel-resizing' : ''}`}
@@ -1541,7 +1543,7 @@ export function AiPanel({
           onPointerDown={startResize}
           role="separator"
           aria-orientation="vertical"
-          aria-label={t('aiPanelTitle')}
+          aria-label="AI"
         />
       }
       actions={
@@ -1719,8 +1721,14 @@ export function AiPanel({
                 <div className="ai-msg-error">{t('aiErrorPrefix', { error: entry.error })}</div>
               )}
               {entry.loginRequired && (
-                <GensparkLoginButton onClick={() => void window.desktop.aiGskLogin()}>
-                  {t('aiGskLoginBtn')}
+                <GensparkLoginButton
+                  onClick={() =>
+                    void (builtInAiEnabled()
+                      ? window.desktop.aiGskLogin()
+                      : window.desktop.openAiModelSettings())
+                  }
+                >
+                  {builtInAiEnabled() ? t('aiGskLoginBtn') : AI_MODEL_PICKER_STRINGS[lang].manage}
                 </GensparkLoginButton>
               )}
               {/* reply footer: actions lead, the request's token total rests at the far end */}

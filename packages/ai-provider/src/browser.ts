@@ -36,6 +36,7 @@ export {
   resolveCustomProfile,
 } from './custom-profile'
 export type { ResolvedCustomProfile } from './custom-profile'
+export { builtInAiEnabled, withoutBuiltInAi } from './builtin-ai'
 export { isOpenAiChatModel, liveModelList } from './live-models'
 export { AI_WATCHDOG_MAX_TIMEOUT_MS } from './watchdog'
 export {

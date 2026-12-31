@@ -51,11 +51,11 @@ export function AiSplit({
             <span className="rb-big-icon">
               <GensparkMark size={26} />
             </span>
-            <span>Genspark</span>
+            <span>AI</span>
           </button>
           <button
             className={`rb-big-split-caret${menu ? ' active' : ''}`}
-            aria-label="Genspark"
+            aria-label="AI"
             aria-haspopup="menu"
             aria-expanded={menu}
             onClick={() => setMenu((v) => !v)}

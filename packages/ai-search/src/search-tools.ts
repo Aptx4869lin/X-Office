@@ -9,6 +9,7 @@
 
 import {
   activeSearchProvider,
+  builtInAiEnabled,
   cloudToolsEnabled,
   type AiSearchProviderId,
   type AiSettings,
@@ -49,7 +50,12 @@ export async function testSearchProvider(
   apiKey: string,
   baseUrl = '',
 ): Promise<{ ok: boolean; error?: string }> {
-  if (provider === 'genspark') return { ok: true }
+  if (provider === 'genspark') {
+    if (builtInAiEnabled()) return { ok: true }
+    // without the hosted service this choice means the free sources
+    const r = await webSearch('GenOffice', 1, { useGsk: false })
+    return r.method === 'error' ? { ok: false, error: r.error ?? 'search failed' } : { ok: true }
+  }
   apiKey = apiKey.trim()
   if (provider === 'gensearch') {
     if (!baseUrl.trim()) return { ok: false, error: 'Gen Search URL is empty' }

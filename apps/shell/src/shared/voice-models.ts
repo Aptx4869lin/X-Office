@@ -4,6 +4,7 @@
  * Electron-free: the stored settings and the sign-in state are passed in.
  */
 
+import { builtInAiEnabled } from '@genoffice/ai-provider/browser'
 import type {
   VoiceEndpoint,
   VoiceModelAccount,
@@ -60,10 +61,17 @@ export function chosenVoiceModels(
   settings: VoiceModelSettings,
   signedIn: boolean,
 ): VoiceModelChoice {
-  return {
+  const choice: VoiceModelChoice = {
     asr: settings.asr.provider ?? (signedIn ? 'genspark' : 'custom'),
     tts: settings.tts.provider ?? (signedIn ? 'genspark' : 'custom'),
     fast: settings.fast.provider ?? (signedIn ? 'genspark' : 'main'),
+  }
+  if (builtInAiEnabled()) return choice
+  // a stored choice of the hosted service falls back to the user's own
+  return {
+    asr: choice.asr === 'genspark' ? 'custom' : choice.asr,
+    tts: choice.tts === 'genspark' ? 'custom' : choice.tts,
+    fast: choice.fast === 'genspark' ? 'main' : choice.fast,
   }
 }
 
@@ -82,7 +90,7 @@ export function voiceModelGaps(
     if (provider === 'genspark') {
       if (!(name === 'asr' ? account.speechSignedIn : account.signedIn)) gaps[name] = 'sign-in'
     } else if (provider === 'main') {
-      if (account.mainNeedsSignIn) gaps[name] = 'sign-in'
+      if (account.mainNeedsSignIn && builtInAiEnabled()) gaps[name] = 'sign-in'
       else if (!account.mainModel) gaps[name] = 'main-model'
     } else if (!custom.baseUrl || !custom.model) {
       // no key is a local server's normal state
