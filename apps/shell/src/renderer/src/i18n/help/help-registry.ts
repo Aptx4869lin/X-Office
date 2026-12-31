@@ -9,6 +9,7 @@
  */
 
 import { LANGS } from '@genoffice/i18n'
+import { forkHelpBody } from './fork-help'
 import { topicTitle } from './help-titles'
 
 export type HelpGroupId = 'start' | 'apps' | 'ai' | 'manage'
@@ -392,6 +393,12 @@ const images = import.meta.glob<string>('./topics/img/*.png', {
   import: 'default',
   eager: true,
 })
+/** This fork's figures, taken by fork/help-shots.cjs; they win over the official ones. */
+const forkImages = import.meta.glob<string>('./topics/fork-img/*.png', {
+  query: '?url',
+  import: 'default',
+  eager: true,
+})
 
 /**
  * Bundled asset URL for a topic image href, or undefined when absent.
@@ -408,6 +415,9 @@ export function helpImage(href: string, lang?: string): string | undefined {
   if (!name.endsWith(suffix)) return images[`./topics/${name}`]
   const stem = name.slice(0, -suffix.length)
   const suffixLang = lang ? helpLangSuffix(lang) : null
+  const fork = (l: string | null) => forkImages[`./topics/fork-${stem}.${l}${suffix}`]
+  const forkImage = fork(suffixLang) ?? fork('en')
+  if (forkImage !== undefined) return forkImage
   if (suffixLang) {
     const localized = images[`./topics/${stem}.${suffixLang}${suffix}`]
     if (localized !== undefined) return localized
@@ -430,9 +440,9 @@ export function helpLangSuffix(lang: string): string {
 /** A topic's body in the reader's language, falling back to English. */
 export async function helpBody(id: string, lang: string): Promise<string | null> {
   const direct = bodies[`./topics/${id}.${helpLangSuffix(lang)}.md`]
-  if (direct) return (await direct()) as string
+  if (direct) return forkHelpBody(id, (await direct()) as string)
   const english = bodies[`./topics/${id}.en.md`]
-  if (english) return (await english()) as string
+  if (english) return forkHelpBody(id, (await english()) as string)
   return null
 }
 

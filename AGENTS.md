@@ -40,6 +40,13 @@ Only providers the user configures may be used. The switch is
 new official code for `genspark` and `gsk`, and guard every new sign-in, credit
 or hosted-AI entry point with `builtInAiEnabled()`.
 
+The manual's official topics are never edited. `forkHelpBody()` in
+`apps/shell/src/renderer/src/i18n/help/fork-help.ts` drops what we removed as a
+topic is loaded, and `topics/fork-img` holds our own figures, retaken with
+`node fork/help-shots.cjs "<path to X Office.app>"`. If
+`apps/shell/tests/fork-help.test.ts` fails after a sync, a topic was
+restructured: adjust the rules there.
+
 ## Several AI sources
 
 Settings › AI Model lists every source the user added and allows several keys

@@ -9,6 +9,7 @@
  * tools go through the gsk CLI in @genoffice/ai-search.
  */
 
+import { builtInAiEnabled } from './builtin-ai'
 import { aiFetch } from './fetch'
 import { endpointUrl } from './protocols/shared'
 import { httpBodyDetail } from './http-error'
@@ -526,7 +527,7 @@ async function analyzeMediaOpenAi(
       throw new Error(
         `${meta.label} cannot analyze ${m.name ?? m.mime} (${m.mime}) here; ${
           meta.videoAnalysis ? 'audio' : 'video and audio'
-        } analysis needs Gemini or Genspark.`,
+        } analysis needs Gemini${builtInAiEnabled() ? ' or Genspark' : ''}.`,
       )
     }
   }
