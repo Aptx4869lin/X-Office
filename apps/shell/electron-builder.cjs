@@ -1071,4 +1071,4 @@ if (fontCdnUrl) extraMetadata.genofficeFontCdn = { baseUrl: fontCdnUrl }
 if (gskAppId) extraMetadata.genofficeGskApp = { id: gskAppId }
 if (Object.keys(extraMetadata).length) config.extraMetadata = extraMetadata
 
-module.exports = config
+module.exports = require(join(__dirname, '../../fork/brand/brand.cjs')).brandBuilderConfig(config)

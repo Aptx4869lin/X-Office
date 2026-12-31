@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
+import { externalizeDepsPlugin } from 'electron-vite'
+import { defineConfig } from '../../fork/brand/vite'
 
 export default defineConfig({
   main: {

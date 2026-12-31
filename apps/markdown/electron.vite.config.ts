@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
+import { externalizeDepsPlugin } from 'electron-vite'
+import { defineConfig } from '../../fork/brand/vite'
 
 // npm hoists some @tiptap packages to the repo root (shared with docs at a
 // different version) and nests others under this app — dedupe forces every

@@ -31,10 +31,35 @@ Only providers the user configures may be used. The switch is
 new official code for `genspark` and `gsk`, and guard every new sign-in, credit
 or hosted-AI entry point with `builtInAiEnabled()`.
 
+## Several AI sources
+
+Settings › AI Model lists every source the user added and allows several keys
+for one vendor. The logic is in `packages/ai-provider/src/ai-sources.ts` and
+`vendor-account.ts`, the list in `AiSourcesSection.tsx`, its texts in
+`packages/i18n/src/ai-sources.ts`. It replaces the official Provider and
+Endpoint rows of that pane. A vendor's first key stays in `providers`; further
+ones are `customEndpoints` entries with a `vendor` id, resolved by that
+vendor's own adapter.
+
+## Our name: X Office
+
+- `fork/brand/` renames the product while the app is built. Keep writing
+  "GenOffice" in official files; never search and replace it there.
+- Lowercase `genoffice` (package names, the command line, `~/.genoffice`) is
+  internal and stays. So do the `GenOffice <font>` family names.
+- A line that must keep the old name takes a `// brand:keep` comment.
+- `apps/shell/tests/brand.test.ts` fails when a sync brings a new bundled font:
+  add it to `FONT_WORDS` in `fork/brand/rebrand.cjs`.
+- Windows and Linux installer scripts and the help screenshots still show the
+  old name.
+
+The app icon is `fork/brand/icon/x-office.png`. If an official update brings its
+own icon files back, run `node fork/brand/icon/make-icons.mjs`.
+
 ## Limits
 
 - Code comments and docs must be in English (CI checks this). Chinese docs go
   under an `i18n/` directory.
-- Before any public release, replace the GenOffice and Genspark names and
-  logos, and keep `LICENSE` and `NOTICE`.
+- Before any public release, replace the remaining GenOffice and Genspark names
+  and the app icon, and keep `LICENSE` and `NOTICE`.
 - Do not use code under `ee/` in production or distribute it.

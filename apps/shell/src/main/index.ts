@@ -504,6 +504,7 @@ import {
   setDockHost,
   takeTornTab,
 } from './detached-windows'
+import { adoptLegacyProfile, LEGACY_NAME } from './legacy-profile'
 import { applyUpdateChannel, checkForUpdatesNow, initAutoUpdater } from './updater'
 import { holdUpdateWindow } from './update-window'
 import { isUpdateChannel, type UpdateChannel } from '../shared/update-api'
@@ -581,6 +582,16 @@ const headlessArgv = parseHeadlessExportArgv(process.argv)
 if (headlessArgv.kind !== 'none') {
   setHeadlessMode(true)
   app.dock?.hide()
+}
+
+// The build turns every other "GenOffice" into our name (fork/brand), this last path included
+if (app.isPackaged) {
+  adoptLegacyProfile({
+    legacyProfile: join(app.getPath('appData'), LEGACY_NAME),
+    profile: app.getPath('userData'),
+    legacyDocuments: join(app.getPath('documents'), LEGACY_NAME),
+    documents: join(app.getPath('documents'), 'GenOffice'),
+  })
 }
 
 // The product rename from "AI Office" to GenOffice changed the userData path; migrate old user data once

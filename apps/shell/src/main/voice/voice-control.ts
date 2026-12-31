@@ -2237,7 +2237,11 @@ function showDocumentTool(): VoiceTool {
         .toLowerCase()
       const front = deps!.activeTab()
       // the application's own name is not a document's
-      if (!wanted || wanted === 'genoffice' || front?.title.toLowerCase() === wanted) {
+      if (
+        !wanted ||
+        wanted === 'GenOffice'.toLowerCase() ||
+        front?.title.toLowerCase() === wanted
+      ) {
         deps!.showWindow()
         return JSON.stringify({ summary: `Showing ${front?.title || 'GenOffice'}` })
       }
