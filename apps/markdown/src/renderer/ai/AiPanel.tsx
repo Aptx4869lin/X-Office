@@ -45,6 +45,7 @@ import {
   AttachedPicturesNotice,
   SentPictures,
   useAttachedPictures,
+  SentAttachments,
   type AttachedPicture,
   AiQueueStrip,
   AI_QUEUE_LABELS,
@@ -77,6 +78,15 @@ import {
   type DocWriteSpec,
 } from './doc-writer'
 import { createSearchSkill } from './search-skill'
+import type { AttachedFile } from '../../shared/attachments'
+import {
+  AttachedFiles,
+  createAttachedFilesSkill,
+  NO_ATTACHMENTS,
+  storedFiles,
+  useAttachedFiles,
+  type MessageAttachments,
+} from './attached-files'
 import { createElectronTransport } from './transport'
 import { EditQueueCard } from './EditQueueCard'
 import {
@@ -128,6 +138,8 @@ interface ChatEntry {
   skills?: string[]
   /** pictures pasted into this message (session-only) */
   pictures?: readonly AttachedPicture[]
+  /** files attached to this message */
+  files?: readonly AttachedFile[]
   /** tokens the provider billed for this reply, summed across its turns (absent when unreported) */
   usage?: AiTokenUsageView
   /** the document before this run's first edit: the reply's roll-back point (session-only) */
@@ -218,6 +230,9 @@ export function AiPanel({
   const attachedSkillsRef = useRef(attachedSkills)
   attachedSkillsRef.current = attachedSkills
   const pictures = useAttachedPictures(MODEL_BRIDGE, lang)
+  const attached = useAttachedFiles(pictures)
+  const attachedRef = useRef(attached)
+  attachedRef.current = attached
   const [chat, setChat] = useState<ChatEntry[]>([])
   /** a streamed write stopped early: the draft stays in the document until the user keeps or discards it */
   const [activePartial, setActivePartial] = useState<{ blocks: number } | null>(null)
@@ -229,12 +244,12 @@ export function AiPanel({
   /** wall-clock start of the current run: the running work-session row counts up from it */
   const [workSince, setWorkSince] = useState<number | null>(null)
   /** messages queued while a reply runs; the pump re-runs them through send on settle */
-  const msgQueue = useChatRunQueue<readonly AttachedPicture[]>({
+  const msgQueue = useChatRunQueue<MessageAttachments>({
     busy,
-    submit: (text, queuedPictures) => {
+    submit: (text, queued) => {
       const loop = loopRef.current
       if (!loop || loop.busy) return false
-      send(text, text, null, false, queuedPictures)
+      send(text, text, null, false, queued)
       return true
     },
   })
@@ -289,8 +304,8 @@ export function AiPanel({
   const runInstructionRef = useRef('')
   /** what the user saw for that instruction (queue submissions show a summary) */
   const runDisplayRef = useRef('')
-  /** and the pictures it carried */
-  const runPicturesRef = useRef<readonly AttachedPicture[]>([])
+  /** and the pictures and files it carried */
+  const runAttachmentsRef = useRef(NO_ATTACHMENTS)
   /** the scope quote of the last send, so a retry reuses it instead of re-reading the live selection */
   const lastScopeRef = useRef<AiScopeQuoteData | undefined>(undefined)
   const runMutatedRef = useRef(false)
@@ -312,6 +327,7 @@ export function AiPanel({
       text: string
       tools?: ToolActivity[]
       scope?: AiScopeQuoteData
+      files?: readonly AttachedFile[]
     }>
   >([])
 
@@ -330,11 +346,12 @@ export function AiPanel({
     text: string,
     tools?: ToolActivity[],
     scope?: AiScopeQuoteData,
+    files?: readonly AttachedFile[],
   ) => {
     const ids = chatIdsRef.current
     if (!window.projectApi) return
     if (!ids) {
-      pendingPersistRef.current.push({ role, text, tools, scope })
+      pendingPersistRef.current.push({ role, text, tools, scope, files })
       return
     }
     void window.projectApi
@@ -345,6 +362,7 @@ export function AiPanel({
         text,
         ...(tools && tools.length > 0 ? { tools } : {}),
         ...(scope ? { scope } : {}),
+        ...(files && files.length > 0 ? { attachments: [...files] } : {}),
       })
       .catch(() => {
         /* persistence failures are silent */
@@ -456,6 +474,7 @@ export function AiPanel({
           }),
         ),
         createSearchSkill(),
+        createAttachedFilesSkill(attached.readable, () => langRef.current),
       ]),
       captureSnapshot: () => depsRef.current.getSnapshot(),
       systemSuffix: () => aiReplyStyleSuffix(() => aiLangDirective(langRef.current)),
@@ -577,7 +596,7 @@ export function AiPanel({
       .then((ids) => {
         chatIdsRef.current = ids
         for (const msg of pendingPersistRef.current.splice(0)) {
-          persistMessage(msg.role, msg.text, msg.tools, msg.scope)
+          persistMessage(msg.role, msg.text, msg.tools, msg.scope, msg.files)
         }
         return api.loadChat({ projectId: ids.projectId, chatId: ids.chatId, limit: 200 })
       })
@@ -599,9 +618,11 @@ export function AiPanel({
               output: tool.output ? tool.output.slice(0, TOOL_OUTPUT_MAX_CHARS) : undefined,
             })),
             ...(m.scope ? { scope: m.scope } : {}),
+            ...(m.attachments?.length ? { files: storedFiles(m.attachments) } : {}),
           }))
         })
         if (applied && !loopRef.current?.busy) {
+          attachedRef.current.markSent(msgs.flatMap((m) => storedFiles(m.attachments)))
           loopRef.current?.restore(msgs.map((m) => ({ role: m.role, text: m.text })))
         }
       })
@@ -661,8 +682,8 @@ export function AiPanel({
     retryScope?: AiScopeQuoteData | null,
     /** only the composer's own send takes the attached skills along */
     attachSkills = false,
-    /** a queued or resent message brings its own pictures; the composer's send takes those in the box */
-    ownPictures: readonly AttachedPicture[] = [],
+    /** a queued or resent message brings its own pictures and files; the composer's send takes those in the box */
+    own: MessageAttachments = NO_ATTACHMENTS,
   ): void => {
     const instruction = text.trim()
     const loop = loopRef.current
@@ -670,11 +691,13 @@ export function AiPanel({
     // skills ride with this one message only; a queue batch or retry carries none
     const sentSkills = attachSkills ? attachedSkillsRef.current : []
     if (sentSkills.length > 0) setAttachedSkills([])
-    const sentPictures = attachSkills ? pictures.take() : ownPictures
+    const carried = attachSkills ? attached.take() : own
+    const { pictures: sentPictures, files: sentFiles } = carried
+    attached.markSent(sentFiles)
     stickToBottomRef.current = true
     runInstructionRef.current = instruction
     runDisplayRef.current = displayText ?? instruction
-    runPicturesRef.current = sentPictures
+    runAttachmentsRef.current = carried
     runMutatedRef.current = false
     runSnapshotRef.current = null
     runToolsRef.current = []
@@ -697,6 +720,7 @@ export function AiPanel({
         ...(scope ? { scope } : {}),
         ...(sentSkills.length > 0 ? { skills: sentSkills } : {}),
         ...(sentPictures.length > 0 ? { pictures: sentPictures } : {}),
+        ...(sentFiles.length > 0 ? { files: sentFiles } : {}),
       },
       { role: 'assistant', text: '', streaming: true },
     ])
@@ -705,7 +729,7 @@ export function AiPanel({
     setBusy(true)
     // persist what the user saw — a restored transcript must not surface the
     // internal batch protocol text behind a queue submission
-    persistMessage('user', displayText ?? instruction, undefined, scope)
+    persistMessage('user', displayText ?? instruction, undefined, scope, sentFiles)
     void (async () => {
       try {
         settingsRef.current = await window.markdownApi.getAiSettings()
@@ -745,7 +769,7 @@ export function AiPanel({
   const enqueueDraft = () => {
     const text = prompt.trim()
     if (!text) return
-    msgQueue.enqueue(text, pictures.take())
+    msgQueue.enqueue(text, attached.take())
     setPrompt('')
   }
 
@@ -755,7 +779,7 @@ export function AiPanel({
       runDisplayRef.current,
       lastScopeRef.current ?? null,
       false,
-      runPicturesRef.current,
+      runAttachmentsRef.current,
     )
 
   // keep the scope chip & queue rows in sync with the editor selection/content
@@ -963,7 +987,8 @@ export function AiPanel({
   return (
     <aside
       ref={asideRef}
-      className={`copilot${resizing ? ' ai-panel-resizing' : ''}`}
+      className={`copilot${resizing ? ' ai-panel-resizing' : ''}${attached.dragOver ? ' ai-panel-dragover' : ''}`}
+      {...attached.dropTarget}
       style={{ width: '100%' }}
       dir={lang === 'ar' || lang === 'he' ? 'rtl' : undefined}
     >
@@ -993,6 +1018,7 @@ export function AiPanel({
                 setChat([])
                 setAttachedSkills([])
                 pictures.take()
+                attached.reset()
               }}
               data-tip={t('aiNewChat')}
               aria-label={t('aiNewChat')}
@@ -1053,6 +1079,7 @@ export function AiPanel({
               <div key={i} className="ai-msg ai-msg-user">
                 {entry.scope && <AiScopeQuote scope={entry.scope} />}
                 <SentPictures pictures={entry.pictures} />
+                {entry.files && <SentAttachments atts={entry.files} previews={{}} />}
                 {entry.skills && <AiSkillChips lang={lang} names={entry.skills} />}
                 <span dir="auto">{entry.text}</span>
                 {entry.undelivered && (
@@ -1062,7 +1089,10 @@ export function AiPanel({
                       <button
                         className="ai-retry-btn"
                         onClick={() =>
-                          send(entry.text, undefined, entry.scope ?? null, false, entry.pictures)
+                          send(entry.text, undefined, entry.scope ?? null, false, {
+                            pictures: entry.pictures ?? [],
+                            files: entry.files ?? [],
+                          })
                         }
                       >
                         {t('aiRetry')}
@@ -1287,6 +1317,11 @@ export function AiPanel({
           />
         )}
         <AttachedPicturesNotice state={pictures} />
+        {attached.notice && (
+          <div className="ai-pictures-notice" role="status" dir="auto">
+            {attached.notice}
+          </div>
+        )}
         <AiComposer
           queueStrip={
             <>
@@ -1301,9 +1336,10 @@ export function AiPanel({
                 onMove={msgQueue.move}
               />
               <AttachedPictures state={pictures} lang={lang} />
+              <AttachedFiles files={attached.files} onRemove={attached.remove} lang={lang} />
             </>
           }
-          onPasteFiles={pictures.paste}
+          onPasteFiles={attached.paste}
           waiting={pictures.reading > 0}
           onQueue={enqueueDraft}
           queuePlaceholder={AI_QUEUE_LABELS[lang].queuePlaceholder}
@@ -1366,6 +1402,7 @@ export function AiPanel({
                 listSkills={listSkillsForMenu}
                 selected={attachedSkills}
                 onToggle={toggleSkill}
+                onAddFile={attached.pick}
                 onManage={() => void window.markdownApi.openSkillsSettings?.()}
               />
               <AiModelPicker bridge={MODEL_BRIDGE} lang={lang} />

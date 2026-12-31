@@ -5,6 +5,7 @@ import type { AiStreamChunk } from '@genoffice/ai-provider'
 import type { ProjectApi } from '@genoffice/project-store'
 import { installDropOpenBridge } from '@genoffice/electron-utils/drop-open'
 import { AI_CHANNELS, MARKDOWN_CHANNELS } from '../shared/ipc'
+import { attachmentsApi } from './attachments'
 import { normalizeMarkdownTheme, type MarkdownTheme } from '../shared/markdown-theme'
 import { normalizeMarkdownPageSize, type MarkdownPageSize } from '../shared/markdown-page'
 import { normalizeSourceWrap } from '../shared/source-wrap'
@@ -18,6 +19,7 @@ import type {
 } from '../shared/ipc'
 
 const api: MarkdownApi = {
+  ...attachmentsApi,
   consumePending: () => ipcRenderer.invoke(MARKDOWN_CHANNELS.consumePending),
   openSourcePath: (path: string, opts?: { page?: number }) =>
     ipcRenderer.invoke('home:open-path', path, opts),

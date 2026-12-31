@@ -6,6 +6,7 @@ import type {
   AiStreamRequest,
   GenSparkAccountStatus,
 } from '@genoffice/ai-provider'
+import type { AttachmentsApi } from './attachments'
 import type { ExportImageMime } from './export-image-mime'
 
 export const MAX_PASTED_IMAGE_BYTES = 50 * 1024 * 1024
@@ -387,7 +388,7 @@ export interface ImageData {
 /** API exposed by preload to the renderer (window.markdownApi) */
 import type { MarkdownTheme, UserMarkdownTheme, UserMarkdownThemeInfo } from './markdown-theme'
 import type { MarkdownPageSize } from './markdown-page'
-export interface MarkdownApi {
+export interface MarkdownApi extends AttachmentsApi {
   /** Take the md path pending for this view (queued at tab creation); null = new untitled document */
   consumePending(): Promise<string | null>
   /**
