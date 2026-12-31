@@ -23,9 +23,32 @@ When asked to sync upstream:
 The full test suite is slow and heats up the user's 8 GB Mac. Push the branch
 and open a pull request into `main` of our own fork
 (`gh pr create -R Aptx4869lin/X-Office --base main`, never upstream): the `CI`
-workflow runs every check and test there. Merge once it is green. Locally, run
+workflow runs every check and test there. Locally, run
 only the few tests that cover the change, plus the macOS-only ones it touches.
-Building and installing the app still happens on the Mac.
+
+Two workflows run on every pull request into `main` and every push to it. Both
+are free because the repository is public; the user decided to keep it public.
+
+- `CI` (`ci.yml`, official file, Linux): every check and the full test suite.
+- `Mac app` (`mac.yml`, ours): builds, packages and signs the macOS app, then
+  `fork/mac-smoke.cjs` opens it with one file in every editor. Check a local
+  build the same way: `node fork/mac-smoke.cjs "<path to X Office.app>"`.
+
+Merge only when both are green. To get just a Mac build, push a branch named
+`mac_*`. A run keeps the pictures of every editor and the finished app for seven
+days:
+
+```bash
+gh run list -R Aptx4869lin/X-Office --workflow mac.yml
+gh run download <run id> -R Aptx4869lin/X-Office -n X-Office-mac
+```
+
+That download is only for checking. The app installed on the user's Mac is always
+one we built there ourselves, so that it matches the build installed before (the
+user's decision). When the user asks to install: build the changed apps, then
+`@genoffice/shell`, package it as `mac.yml` does into a folder outside the
+repository, and open it with `fork/mac-smoke.cjs`. Before replacing the installed
+app, make sure no document is open in it, and move the old app to the Trash.
 
 ## Keeping future syncs easy
 
