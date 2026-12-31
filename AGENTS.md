@@ -43,10 +43,12 @@ gh run list -R Aptx4869lin/X-Office --workflow mac.yml
 gh run download <run id> -R Aptx4869lin/X-Office -n X-Office-mac
 ```
 
-Install from that download instead of building on the user's Mac. Before
-replacing the installed app, make sure no document is open in it, and move the
-old app to the Trash. The app is not notarized, so a copy downloaded with a
-browser is blocked by macOS at first; one fetched with `gh` is not.
+That download is only for checking. The app installed on the user's Mac is always
+one we built there ourselves, so that it matches the build installed before (the
+user's decision). When the user asks to install: build the changed apps, then
+`@genoffice/shell`, package it as `mac.yml` does into a folder outside the
+repository, and open it with `fork/mac-smoke.cjs`. Before replacing the installed
+app, make sure no document is open in it, and move the old app to the Trash.
 
 ## Keeping future syncs easy
 
