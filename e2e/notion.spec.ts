@@ -164,6 +164,12 @@ test('connects Notion, asks before an edit, and shows Notion beside the AI', asy
       await tab.keyboard.press('Escape')
     }
 
+    // the conversation from Home is in the list behind the title
+    await tab.locator('.ntn-threads-open').click()
+    await expect(tab.locator('.ntn-thread')).toHaveText(/Add milk/)
+    await tab.keyboard.press('Escape')
+    await expect(tab.locator('.ntn-threads-menu')).toHaveCount(0)
+
     await ask(tab, 'Add milk here')
     await tab.locator('.ntn-card').getByRole('button', { name: 'Allow' }).waitFor()
     await tab.screenshot({ path: screenshotPath('notion-tab') })

@@ -49,7 +49,9 @@ import {
 import {
   NotionApprovals,
   NotionIntro,
+  NotionPageChip,
   notionPlaceholder,
+  NotionThreads,
   notionToolLabel,
   useNotionStatus,
 } from '@genoffice/notion/react'
@@ -882,7 +884,28 @@ export function KbAskPanel({
           )}
         </>
       )}
-      {threads.length > 0 && (
+      {notionPage && (
+        <NotionThreads
+          threads={threads}
+          active={activeChat}
+          title={
+            threads.find(({ chatId }) => chatId === activeChat)?.label ?? messages[0]?.text ?? ''
+          }
+          texts={{
+            list: t('askThreadsTitle'),
+            create: t('askThreadNew'),
+            kept: t('askNoSave'),
+            exportAll: t('askExportAll'),
+            exportOne: (label) => t('askExportThread', { label }),
+            remove: (label) => t('askThreadDelete', { label }),
+          }}
+          onOpen={openThread}
+          onCreate={startThread}
+          onExport={(chatId) => void exportChats(chatId ? 'one' : 'all', chatId)}
+          onRemove={(chatId, label) => void removeThread(chatId, label)}
+        />
+      )}
+      {!notionPage && threads.length > 0 && (
         <div className="kb-ask-threads" role="tablist" aria-label={t('askThreadsTitle')}>
           {threads.map((thread) => (
             <div
@@ -1104,7 +1127,7 @@ export function KbAskPanel({
         ))}
         {notion && <NotionApprovals lang={lang} api={notion} />}
       </div>
-      {messages.length > 0 && (
+      {!notionPage && messages.length > 0 && (
         <p className="kb-ask-nosave">
           <IconInfo />
           {t('askNoSave')}
@@ -1120,7 +1143,7 @@ export function KbAskPanel({
           {attachNotice}
         </p>
       )}
-      {corpusCount !== null && corpusCount > 0 && (
+      {!notionPage && corpusCount !== null && corpusCount > 0 && (
         <p
           className="kb-ask-mention-hint"
           style={draft === '' ? undefined : { visibility: 'hidden' }}
@@ -1128,6 +1151,7 @@ export function KbAskPanel({
           {t('askMentionHint')}
         </p>
       )}
+      {notionPage && notion && <NotionPageChip lang={lang} api={notion} />}
       <div
         className="kb-ask-input-wrap"
         onKeyDownCapture={onMentionKeyDown}

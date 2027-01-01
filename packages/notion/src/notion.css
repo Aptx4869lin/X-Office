@@ -229,23 +229,180 @@
 .ntn-panel[hidden] {
   display: none;
 }
-.ntn-page,
+/* over the message box, as part of what is sent */
+.ntn-page {
+  display: flex;
+  flex: none;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  max-width: 100%;
+  margin: 6px 0 8px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 999px;
+  background: var(--bg-hover-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.ntn-page svg {
+  flex: none;
+}
+.ntn-page span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ntn-threads {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 0 6px;
+}
+/* the round buttons under the message box, a size smaller */
+.ntn-threads-open,
+.ntn-threads-new {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  border: 1px solid var(--ai-chip-border);
+  border-radius: 16px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.ntn-threads-open {
+  gap: 6px;
+  min-width: 0;
+  padding: 0 10px 0 12px;
+}
+.ntn-threads-new {
+  flex: none;
+  justify-content: center;
+  width: 32px;
+  padding: 0;
+}
+.ntn-threads-open span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ntn-threads-open svg {
+  flex: none;
+  opacity: 0.5;
+  transition: transform var(--transition-fast);
+}
+.ntn-threads-open[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.ntn-threads-open:disabled,
+.ntn-threads-new:disabled {
+  cursor: default;
+}
+.ntn-threads-new:disabled {
+  opacity: 0.4;
+}
+.ntn-threads-open:hover:not(:disabled),
+.ntn-threads-open[aria-expanded='true'],
+.ntn-threads-new:hover:not(:disabled) {
+  border-color: var(--ai-chip-border-hover);
+  background: var(--hover);
+}
+.ntn-threads-menu {
+  position: absolute;
+  z-index: 30;
+  inset: 46px 0 auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-menu);
+  font-size: 12.5px;
+}
+.ntn-threads-list {
+  max-height: min(320px, 45vh);
+  overflow-y: auto;
+}
+.ntn-thread {
+  display: flex;
+  align-items: center;
+  padding-inline-end: 4px;
+  border-radius: var(--radius-6);
+}
+.ntn-thread:hover,
+.ntn-thread:focus-within {
+  background: var(--hover);
+}
+.ntn-thread button,
+.ntn-threads-all {
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ntn-thread-name {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 8px;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ntn-thread .ntn-thread-name[aria-current='true'] {
+  font-weight: 600;
+}
+.ntn-thread .ntn-thread-act {
+  display: inline-flex;
+  flex: none;
+  padding: 5px;
+  border-radius: 5px;
+  color: var(--text-tertiary);
+  opacity: 0;
+}
+.ntn-thread:hover .ntn-thread-act,
+.ntn-thread:focus-within .ntn-thread-act {
+  opacity: 1;
+}
+.ntn-thread .ntn-thread-act:hover {
+  background: var(--active-bg);
+  color: var(--text);
+}
+.ntn-thread .ntn-thread-remove:hover {
+  color: var(--danger);
+}
+.ntn-threads-all {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+.ntn-threads-all:hover {
+  color: var(--text);
+}
+.ntn-threads-menu p {
+  margin: 0;
+  padding: 2px 8px 6px;
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
 .ntn-warn {
+  display: flex;
   flex: none;
   margin: 10px 12px 0;
   border-radius: var(--radius-8);
   font-size: 12.5px;
-}
-.ntn-page {
-  padding: 5px 10px;
-  overflow: hidden;
-  background: var(--surface-subtle);
-  color: var(--text-secondary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ntn-warn {
-  display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;

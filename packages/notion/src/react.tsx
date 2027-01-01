@@ -14,6 +14,8 @@ import {
 import { notionStrings, type NotionStrings } from './strings'
 import './notion.css'
 
+export { NotionThreads } from './threads'
+
 const translate = createI18n(notionStrings)
 type T = (key: keyof NotionStrings, params?: Params) => string
 const textsOf =
@@ -50,6 +52,24 @@ const problemOf = (t: T, { phase, error }: NotionStatus): string =>
     : error
       ? t(ERRORS[error], { port: CALLBACK_PORT })
       : ''
+
+/** Over the message box: the page a question is about. */
+export function NotionPageChip({ lang, api }: { lang: Lang; api: NotionApi }): ReactElement | null {
+  const [page, setPage] = useState<NotionPage | null>(null)
+  useEffect(() => {
+    const show = (site: NotionSiteState | null): void => setPage(site?.page ?? null)
+    const off = api.onSiteState(show)
+    void api.siteState().then(show, () => undefined)
+    return off
+  }, [api])
+  if (!page) return null
+  return (
+    <div className="ntn-page" title={page.title}>
+      <Icon d="M7 3.5h7l4 4v13H7zM14 3.5v4h4M10 12h5M10 15.5h5" size={14} />
+      <span>{textsOf(lang)('thisPage', { title: page.title })}</span>
+    </div>
+  )
+}
 
 /** The Notion part of Settings › Integrations. */
 export function NotionSettings({ lang, api }: { lang: Lang; api: NotionApi }): ReactElement {
@@ -390,11 +410,6 @@ export function NotionTab({
               )}
             </div>
           )}
-          {page && (
-            <div className="ntn-page" title={page.title}>
-              {t('thisPage', { title: page.title })}
-            </div>
-          )}
           {status && !readable && (
             <div className="ntn-warn" role="status">
               {t('otherAccount', { account: accountOf(status) })}
@@ -407,11 +422,19 @@ export function NotionTab({
   )
 }
 
-const Icon = ({ d, flip }: { d: string; flip?: boolean }): ReactElement => (
+const Icon = ({
+  d,
+  flip,
+  size = 16,
+}: {
+  d: string
+  flip?: boolean
+  size?: number
+}): ReactElement => (
   <svg
     className={flip ? 'ntn-flip' : undefined}
-    width="16"
-    height="16"
+    width={size}
+    height={size}
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
