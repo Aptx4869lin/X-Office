@@ -53,6 +53,7 @@ import {
   notionPlaceholder,
   NotionThreads,
   notionToolLabel,
+  NotionUndoButton,
   useNotionStatus,
 } from '@genoffice/notion/react'
 import { addGivenFiles, type AttachmentAddResult } from '@genoffice/attachments'
@@ -112,6 +113,8 @@ interface AskMessage {
   attachments?: AttachmentInfo[]
   /** the "save as" buttons' outcome for this answer */
   saved?: { path: string; name: string } | { error: string } | 'saving'
+  /** what this answer changed in Notion, for its undo button */
+  notionChanges?: string[]
 }
 
 /**
@@ -282,6 +285,10 @@ export function KbAskPanel({
   /** the thread id the CLI tools key their work directory on */
   const activeChatRef = useRef<string>(firstChat)
   activeChatRef.current = activeChat
+  /** conversations with Notion changes the user took back */
+  const notionUndoneRef = useRef(new Set<string>())
+  /** Notion changes of answers left behind, by conversation and text: the store keeps only text */
+  const notionChangesRef = useRef(new Map<string, string[]>())
   const cliContextRef = useRef<CliContext | null>(null)
   const attachmentsRef = useRef<AttachmentInfo[]>([])
   attachmentsRef.current = attachments
@@ -320,7 +327,11 @@ export function KbAskPanel({
     if (!api) return
     let current = true
     // a question asked while the thread was loading stays on screen, below it
-    const show = (restored: AskMessage[]): void => {
+    const show = (stored: AskMessage[]): void => {
+      const restored = stored.map((m) => {
+        const notionChanges = notionChangesRef.current.get(`${activeChat}\n${m.text}`)
+        return m.role === 'assistant' && notionChanges ? { ...m, notionChanges } : m
+      })
       setMessages((prev) => [...restored, ...prev])
       messagesRef.current = [...restored, ...messagesRef.current]
       loopRef.current?.restore(restored.map((m) => ({ role: m.role, text: m.text })))
@@ -371,6 +382,8 @@ export function KbAskPanel({
   // The model's history and the stored ids belong to the thread being left;
   // a question typed before the next claim resolves queues in pendingRef.
   const leaveThread = (): void => {
+    for (const { text, notionChanges } of messagesRef.current)
+      if (notionChanges) notionChangesRef.current.set(`${activeChat}\n${text}`, notionChanges)
     loopRef.current?.reset()
     chatIdsRef.current = null
     pendingRef.current = []
@@ -529,7 +542,8 @@ export function KbAskPanel({
               createNotionSkill({
                 tools: () => notionToolsRef.current,
                 page: () => notionPage?.() ?? null,
-                call: notionCaller(notion, () => activeChatRef.current),
+                undone: () => notionUndoneRef.current.has(activeChatRef.current),
+                call: notionCaller(notion, () => activeChatRef.current, noteNotionChange),
               }),
             ]
           : []),
@@ -595,6 +609,24 @@ export function KbAskPanel({
     }
     messagesRef.current = apply(messagesRef.current)
     setMessages(apply)
+  }
+
+  // A change can be answered after Stop, when another question is the last one: it
+  // belongs to the answer that was last when it was asked for.
+  const noteNotionChange = (): ((change: string) => void) => {
+    const chat = activeChatRef.current
+    const at = messagesRef.current.length - 1
+    return (change) => {
+      if (activeChatRef.current !== chat) return
+      const apply = (prev: AskMessage[]): AskMessage[] =>
+        prev.map((m, i) =>
+          i === at && m.role === 'assistant'
+            ? { ...m, notionChanges: [...(m.notionChanges ?? []), change] }
+            : m,
+        )
+      messagesRef.current = apply(messagesRef.current)
+      setMessages(apply)
+    }
   }
 
   const finishLast = (): void => {
@@ -776,8 +808,7 @@ export function KbAskPanel({
       setBusy(false)
       return
     }
-    setMessages((prev) => [
-      ...prev,
+    const turn: AskMessage[] = [
       {
         role: 'user',
         text: instruction,
@@ -787,7 +818,10 @@ export function KbAskPanel({
         ...(files.length > 0 ? { attachments: [...files] } : {}),
       },
       { role: 'assistant', text: '', toolNotes: [], artifacts: [], streaming: true },
-    ])
+    ]
+    // on the ref too: the first events can arrive before React has rendered the turn
+    messagesRef.current = [...messagesRef.current, ...turn]
+    setMessages((prev) => [...prev, ...turn])
     persist({ role: 'user', text: instruction })
     try {
       const [text, images] = await Promise.all([
@@ -1078,6 +1112,15 @@ export function KbAskPanel({
             ) : m.streaming ? (
               <AiTypingIndicator label={t('askHintBusy')} />
             ) : null}
+            {notion && m.notionChanges && !m.streaming && (
+              <NotionUndoButton
+                lang={lang}
+                api={notion}
+                changes={m.notionChanges}
+                disabled={busy}
+                onUndone={() => notionUndoneRef.current.add(activeChat)}
+              />
+            )}
             {/* reply footer: save actions lead, the request's token total rests at the far end
                 (shown once the run has ended) */}
             {m.role === 'assistant' && !m.streaming && ((m.text && !m.isError) || m.usage) && (

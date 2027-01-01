@@ -23,6 +23,7 @@ const CONSENT_MS = 5 * 60_000
 const CALL_MS = 120_000
 const REFRESH_EARLY_MS = 5 * 60_000
 const MAX_RATE_WAIT_S = 30
+const CLOCK_MS = 10 * 60_000
 
 /** What is kept between launches, always encrypted. */
 export interface SavedConnection {
@@ -62,6 +63,10 @@ export class NotionConnection {
   private error: Failure | undefined
   private remembered = true
   private tools: AgentToolDef[] = []
+  /** every tool of the server, those the AI is not offered too */
+  private names = new Set<string>()
+  /** how far Notion's clock is ahead of this computer's, by each of its latest answers */
+  private ahead: { at: number; ms: number }[] = []
   private client: Promise<Client> | null = null
   private refreshing: Promise<void> | null = null
   private attempt: AbortController | null = null
@@ -85,6 +90,18 @@ export class NotionConnection {
       ...(this.saved.account && this.saved.tokens ? { account: this.saved.account } : {}),
       ...(this.error ? { error: this.error } : {}),
     }
+  }
+
+  has(tool: string): boolean {
+    return this.names.has(tool)
+  }
+
+  /**
+   * The time at Notion, never ahead of it. An answer names a whole second and takes a
+   * moment to arrive, so each puts it too early: the one that does so least is used.
+   */
+  now(): number {
+    return Date.now() + (this.ahead.length > 0 ? Math.max(...this.ahead.map(({ ms }) => ms)) : 0)
   }
 
   /** After a launch: the sign-in is kept, the tools are asked for again. */
@@ -201,10 +218,12 @@ export class NotionConnection {
     })
     await client.connect(transport as Transport)
     const tools: AgentToolDef[] = []
+    const names = new Set<string>()
     let cursor: string | undefined
     do {
       const page = await client.listTools(cursor ? { cursor } : {})
       for (const tool of page.tools) {
+        names.add(tool.name)
         if (!isOffered(tool.name)) continue
         tools.push({
           name: tool.name,
@@ -215,6 +234,7 @@ export class NotionConnection {
       cursor = page.nextCursor
     } while (cursor)
     this.tools = tools
+    this.names = names
     if (!this.saved.account) {
       const self = await client
         .request(
@@ -235,12 +255,21 @@ export class NotionConnection {
   ): Promise<Response> => {
     const { expiresAt } = this.saved
     if (expiresAt && expiresAt - Date.now() < REFRESH_EARLY_MS) await this.refresh()
-    const send = (): Promise<Response> => {
+    const send = async (): Promise<Response> => {
       const token = this.saved.tokens?.access_token
       if (!token) throw new SignInNeeded()
       const headers = new Headers(init?.headers)
       headers.set('authorization', `Bearer ${token}`)
-      return fetch(input, { ...init, headers, redirect: 'error' })
+      const response = await fetch(input, { ...init, headers, redirect: 'error' })
+      const date = Date.parse(response.headers.get('date') ?? '')
+      if (date) {
+        const at = Date.now()
+        this.ahead = [
+          ...this.ahead.filter((known) => at - known.at < CLOCK_MS && known.at <= at),
+          { at, ms: date - at },
+        ]
+      }
+      return response
     }
     const used = this.saved.tokens?.access_token
     const response = await send()

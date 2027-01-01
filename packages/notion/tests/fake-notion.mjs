@@ -17,6 +17,8 @@ const TOOLS = [
   tool('notion-update-page', { page_id: { type: 'string' }, command: { type: 'string' } }),
   tool('notion-create-pages', { pages: { type: 'array' } }),
   tool('notion-delete-pages', { page_ids: { type: 'array' } }),
+  tool('notion-restore-pages', { page_ids: { type: 'array' } }),
+  tool('notion-restore-version', { page: { type: 'string' }, time: { type: 'string' } }),
   tool('notion-calendar-create-events'),
   tool('notion-get-self'),
 ]
@@ -41,6 +43,11 @@ export async function startFakeNotion(port = 0) {
     /** @type {object[]} answers the next call in place of the built-in reply */
     next: [],
     session: '',
+    /** versions of the page, oldest first */
+    pages: [{ at: 0, text: 'Buy tea.' }],
+    write(text) {
+      state.pages.push({ at: Date.now(), text })
+    },
   }
   const reply = ({ name, arguments: args }) => {
     if (state.next.length > 0) return state.next.shift()
@@ -49,7 +56,17 @@ export async function startFakeNotion(port = 0) {
     if (name === 'notion-fetch')
       return args.id.includes('dead')
         ? text('object_not_found', true)
-        : text({ title: 'Plan', url: `https://www.notion.so/${args.id}`, text: 'Buy tea.' })
+        : text({
+            title: 'Plan',
+            url: `https://www.notion.so/${args.id}`,
+            text: state.pages.at(-1).text,
+          })
+    if (name === 'notion-update-page') state.write(`${state.pages.at(-1).text} Buy milk.`)
+    if (name === 'notion-restore-version') {
+      const time = Date.parse(args.time)
+      state.write(state.pages.findLast(({ at }) => at <= time).text)
+    }
+    if (name === 'notion-create-pages') return text({ pages: [{ id: 'new1' }] })
     return text({ ok: true })
   }
   const server = createServer(async (request, response) => {

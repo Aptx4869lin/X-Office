@@ -7,6 +7,8 @@ export interface NotionSkillDeps {
   tools(): AgentToolDef[]
   /** the page open beside the panel */
   page(): NotionPage | null
+  /** whether the user took back changes the conversation still speaks of */
+  undone?(): boolean
   call(call: AgentToolCall, signal?: AbortSignal): Promise<NotionCallResult>
 }
 
@@ -26,12 +28,25 @@ The user's Notion is connected; the notion-* tools read and change it.
 - Link the pages you used or made as [title](url).`
 
 /** Runs the AI's calls for one page; `chat` names the conversation they belong to. */
-export function notionCaller(api: NotionApi, chat: () => string): NotionSkillDeps['call'] {
+export function notionCaller(
+  api: NotionApi,
+  chat: () => string,
+  /** called as a change is asked for; what it returns hears which one it was */
+  onChange?: () => (change: string) => void,
+): NotionSkillDeps['call'] {
   return async (call, signal) => {
     const stop = (): void => api.cancelCall(call.id)
     signal?.addEventListener('abort', stop, { once: true })
+    const changed = onChange?.()
     try {
-      return await api.call({ callId: call.id, chat: chat(), tool: call.name, args: call.input })
+      const { change, ...result } = await api.call({
+        callId: call.id,
+        chat: chat(),
+        tool: call.name,
+        args: call.input,
+      })
+      if (change) changed?.(change)
+      return result
     } finally {
       signal?.removeEventListener('abort', stop)
     }
@@ -55,10 +70,16 @@ export function createNotionSkill(deps: NotionSkillDeps): AgentSkill {
       return deps.tools()
     },
     buildContext() {
+      if (deps.tools().length === 0) return ''
       const page = deps.page()
-      if (!page || deps.tools().length === 0) return ''
-      // JSON, so that a page's title stays a value and cannot pose as anything else
-      return `Notion page open beside this conversation ("this page"): ${JSON.stringify(page)}`
+      return [
+        // JSON, so that a page's title stays a value and cannot pose as anything else
+        page && `Notion page open beside this conversation ("this page"): ${JSON.stringify(page)}`,
+        deps.undone?.() &&
+          'The user has taken back some of your earlier changes in Notion: fetch a page to see how it stands, and do not make them again unless asked.',
+      ]
+        .filter(Boolean)
+        .join('\n')
     },
     async executeTool(call, signal) {
       const result = await deps.call(call, signal)

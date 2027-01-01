@@ -182,6 +182,28 @@ test('connects Notion, asks before an edit, and shows Notion beside the AI', asy
     expect(sent.at(-1)).toContain(PAGE_ID)
     expect(sent.join()).not.toContain(fake.state.access)
 
+    // one click takes the edit back; an edit made since is asked about first
+    const now = () => fake.state.pages.at(-1)!.text
+    expect(now()).toBe('Buy tea. Buy milk.')
+    await tab.locator('.ntn-undo button').click()
+    await expect(tab.locator('.ntn-undo')).toHaveText('Changes undone.')
+    expect(now()).toBe('Buy tea.')
+    // Notion tells the time in whole seconds: let the page stand for longer than that
+    fake.state.pages = [{ at: 0, text: 'Buy tea.' }]
+    await ask(tab, 'Once more')
+    await tab.locator('.ntn-card').getByRole('button', { name: 'Allow' }).click()
+    const undo = tab.locator('.ntn-undo').last()
+    await undo.getByRole('button', { name: 'Undo these AI changes' }).waitFor()
+    await expect.poll(() => fake.state.calls.at(-1)!.name).toBe('notion-fetch')
+    fake.state.write('Buy tea. Buy milk. My own line.')
+    await undo.getByRole('button').click()
+    await expect(undo).toContainText('may have been edited')
+    expect(now()).toContain('My own line.')
+    await tab.screenshot({ path: screenshotPath('notion-undo') })
+    await undo.getByRole('button', { name: 'Undo anyway' }).click()
+    await expect(undo).toHaveText('Changes undone.')
+    expect(now()).toBe('Buy tea.')
+
     // deleting asks first, and takes only the one conversation
     await tab.locator('.ntn-threads-open').click()
     await expect(tab.locator('.ntn-thread')).toHaveCount(2)

@@ -110,6 +110,7 @@ server, the tools the AI gets, the confirmation card, and the tab that shows
 notion.com. The shell only wires it in. `policy.ts` decides what runs, what asks
 first and what asks every time; the main process enforces it, so a page or the
 model cannot skip it. A tool Notion adds stays hidden until it is listed there.
+`undo.ts` takes an answer's changes back with Notion's own page history and trash.
 For a change here run only `npm test -w @genoffice/notion` and
 `e2e/notion.spec.ts`; both use `tests/fake-notion.mjs` in place of Notion.
 

@@ -55,9 +55,12 @@ export function decide(tool: string, args: Record<string, unknown>): Decision {
   return many || deletes ? 'always' : 'ask'
 }
 
-/** The user's answer stands in for Notion's own flag, never the model's word. */
+/**
+ * The user's answer stands in for Notion's own flag, never the model's word. Nor is a
+ * change left to run on in the background: what the page then reads as could not be told.
+ */
 export function withoutClaims(args: Record<string, unknown>): Record<string, unknown> {
-  const { user_confirmed: _claimed, ...rest } = args
+  const { user_confirmed: _claimed, allow_async: _later, ...rest } = args
   return rest
 }
 

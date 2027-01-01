@@ -38,6 +38,15 @@ export interface NotionCallResult {
   isError: boolean
   /** Notion may have been changed */
   mutated: boolean
+  /** names this change for `undo` */
+  change?: string
+}
+
+export interface NotionUndoResult {
+  /** `ask`: the pages were edited since, and that would go too; `pending`: Notion is still at it */
+  state: 'done' | 'pending' | 'ask' | 'failed'
+  /** some of the changes, such as comments and moves, cannot be taken back */
+  partly: boolean
 }
 
 export interface NotionApproval extends ChangeView {
@@ -83,6 +92,8 @@ export interface NotionApi {
   disconnect(): Promise<void>
   call(request: NotionCall): Promise<NotionCallResult>
   cancelCall(callId: string): void
+  /** takes back the changes of one answer; `force` once the user accepts losing later edits */
+  undo(changes: string[], force: boolean): Promise<NotionUndoResult>
   onApproval(handler: (approval: NotionApproval) => void): () => void
   /** an approval nobody has to answer any more */
   onApprovalGone(handler: (id: string) => void): () => void
@@ -105,6 +116,7 @@ export const NOTION_CHANNELS = {
   disconnect: 'notion:disconnect',
   call: 'notion:call',
   cancelCall: 'notion:cancel-call',
+  undo: 'notion:undo',
   approval: 'notion:approval',
   approvalGone: 'notion:approval-gone',
   answer: 'notion:answer',

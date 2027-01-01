@@ -10,6 +10,7 @@ import {
   type NotionPage,
   type NotionSiteState,
   type NotionStatus,
+  type NotionUndoResult,
 } from './index'
 import { notionStrings, type NotionStrings } from './strings'
 import './notion.css'
@@ -217,6 +218,65 @@ export function NotionApprovals({
         />
       ))}
     </>
+  )
+}
+
+/** Under an answer that changed Notion: takes back all that it changed. */
+export function NotionUndoButton({
+  lang,
+  api,
+  changes,
+  disabled,
+  onUndone,
+}: {
+  lang: Lang
+  api: NotionApi
+  changes: string[]
+  disabled: boolean
+  onUndone: () => void
+}): ReactElement {
+  const t = textsOf(lang)
+  const [state, setState] = useState<'idle' | 'busy' | NotionUndoResult['state']>('idle')
+  const [partly, setPartly] = useState(false)
+  const run = async (force: boolean): Promise<void> => {
+    setState('busy')
+    const result = await api
+      .undo(changes, force)
+      .catch((): NotionUndoResult => ({ state: 'failed', partly: false }))
+    setState(result.state)
+    setPartly(result.partly)
+    if (result.state === 'done' || result.state === 'pending') onUndone()
+  }
+  if (state === 'ask')
+    return (
+      <div className="ntn-undo ntn-undo-ask" role="alert">
+        <p>{t('undoAsk')}</p>
+        <button type="button" disabled={disabled} onClick={() => void run(true)}>
+          {t('undoAnyway')}
+        </button>
+        <button type="button" onClick={() => setState('idle')}>
+          {t('cancel')}
+        </button>
+      </div>
+    )
+  const over = state === 'done' || state === 'pending'
+  return (
+    <div className="ntn-undo" role="status">
+      {over ? (
+        <span>{t(state === 'done' ? 'undoDone' : 'undoPending')}</span>
+      ) : (
+        <button
+          type="button"
+          disabled={disabled || state === 'busy'}
+          onClick={() => void run(false)}
+        >
+          <Icon d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" size={13} flip />
+          {t(state === 'busy' ? 'undoBusy' : 'undo')}
+        </button>
+      )}
+      {state === 'failed' && <p className="ntn-undo-failed">{t('undoFailed')}</p>}
+      {partly && state !== 'busy' && <p>{t('undoPartly')}</p>}
+    </div>
   )
 }
 

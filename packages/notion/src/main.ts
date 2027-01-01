@@ -20,6 +20,7 @@ import {
 import { commandSite, placeSite, siteState } from './site'
 import { createStore, type Cipher } from './store'
 import { notionStrings } from './strings'
+import { NotionUndo } from './undo'
 
 export { attachNotionSite, isNotionSite } from './site'
 
@@ -87,6 +88,12 @@ export function registerNotionIpc(deps: NotionDeps): void {
       ...(deps.server ? { server: deps.server } : {}),
       ...(deps.port ? { port: deps.port } : {}),
     }))
+
+  const undo = new NotionUndo({
+    call: (tool, args) => connection().call(tool, args),
+    has: (tool) => connection().has(tool),
+    now: () => connection().now(),
+  })
 
   /** pages that asked for the status; only these hear about it, never a web page */
   const watchers = new Set<number>()
@@ -166,6 +173,8 @@ export function registerNotionIpc(deps: NotionDeps): void {
       if (answer.remember && decision === 'ask') trusted.add(trust)
     }
     const writes = decision !== 'run'
+    const way = writes ? await undo.prepare(tool, args) : null
+    if (signal.aborted) return failure('Stopped by the user. Nothing was changed.')
     try {
       const result = await connection().call(tool, confirmedArgs(tool, args), signal)
       const text = resultText(result) || JSON.stringify(result.structuredContent ?? {})
@@ -176,6 +185,7 @@ export function registerNotionIpc(deps: NotionDeps): void {
             : text,
         isError: result.isError === true,
         mutated: writes && result.isError !== true,
+        ...(writes && !result.isError ? { change: undo.record(way, result) } : {}),
       }
     } catch (error) {
       if (connection().status().phase === 'expired')
@@ -183,12 +193,13 @@ export function registerNotionIpc(deps: NotionDeps): void {
           'The Notion sign-in has ended. Ask the user to connect Notion again in Settings.',
         )
       const reason = error instanceof Error ? error.message : String(error)
-      return failure(
+      const lost = failure(
         writes
           ? `No answer from Notion (${reason}). The change may or may not have been made: fetch the page to see before repeating it.`
           : `Notion could not be reached (${reason}).`,
         writes,
       )
+      return writes ? { ...lost, change: undo.record(way, null) } : lost
     }
   }
 
@@ -217,6 +228,7 @@ export function registerNotionIpc(deps: NotionDeps): void {
   handle(NOTION_CHANNELS.cancelConnect, () => connection().cancelConnect())
   handle(NOTION_CHANNELS.disconnect, () => {
     trusted.clear()
+    undo.clear()
     for (const controller of running.values()) controller.abort()
     return connection().disconnect()
   })
@@ -240,6 +252,12 @@ export function registerNotionIpc(deps: NotionDeps): void {
       running.delete(key)
     }
   })
+  handle(NOTION_CHANNELS.undo, (_sender, changes: unknown, force: unknown) =>
+    undo.undo(
+      Array.isArray(changes) ? changes.filter((id) => typeof id === 'string') : [],
+      force === true,
+    ),
+  )
   ipcMain.on(NOTION_CHANNELS.cancelCall, (event, callId: unknown) =>
     running.get(`${event.sender.id}:${String(callId)}`)?.abort(),
   )

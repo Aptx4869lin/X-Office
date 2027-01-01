@@ -229,6 +229,49 @@
 .ntn-panel[hidden] {
   display: none;
 }
+/* under an answer, in line with its "save as" buttons */
+.ntn-undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.ntn-undo p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.ntn-undo .ntn-undo-failed {
+  color: var(--danger);
+}
+.ntn-undo button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ntn-undo button:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+.ntn-undo button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.ntn-undo-ask {
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-8);
+}
 /* over the message box, as part of what is sent */
 .ntn-page {
   display: flex;

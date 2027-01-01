@@ -19,6 +19,7 @@ export const notionApi: NotionApi = {
   disconnect: () => ipcRenderer.invoke(CHANNELS.disconnect),
   call: (request) => ipcRenderer.invoke(CHANNELS.call, request),
   cancelCall: (callId) => ipcRenderer.send(CHANNELS.cancelCall, callId),
+  undo: (changes, force) => ipcRenderer.invoke(CHANNELS.undo, changes, force),
   onApproval: listen(CHANNELS.approval),
   onApprovalGone: listen(CHANNELS.approvalGone),
   answer: (id, allow, remember) => ipcRenderer.send(CHANNELS.answer, id, allow, remember),

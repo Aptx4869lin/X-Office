@@ -46,6 +46,14 @@ const zh = {
   connectFirst: 'AI 还没有连接 Notion。',
   toolRead: '读取 Notion',
   toolChange: '修改 Notion',
+  undo: '撤销本次 AI 改动',
+  undoBusy: '正在撤销…',
+  undoDone: '已撤销本次改动。',
+  undoPending: '已交给 Notion 恢复，页面稍后会更新。',
+  undoAsk: 'AI 改完以后，页面可能又有过编辑。继续撤销的话，那些编辑和之后加的评论也会一起退回。',
+  undoAnyway: '仍然撤销',
+  undoFailed: '没有撤销成功。可以再试一次，或在 Notion 页面的“版本历史”里恢复。',
+  undoPartly: '其中移动、评论或数据库设置等改动无法自动撤销。',
 }
 
 export type NotionStrings = Record<keyof typeof zh, string>
@@ -101,6 +109,16 @@ export const notionStrings = {
     connectFirst: 'The AI is not connected to Notion yet.',
     toolRead: 'Read Notion',
     toolChange: 'Change Notion',
+    undo: 'Undo these AI changes',
+    undoBusy: 'Undoing…',
+    undoDone: 'Changes undone.',
+    undoPending: 'Notion is restoring the page; it will update shortly.',
+    undoAsk:
+      'The page may have been edited since the AI changed it. Undoing also removes those edits and any comments added since.',
+    undoAnyway: 'Undo anyway',
+    undoFailed:
+      'Could not undo. Try again, or restore the page from its version history in Notion.',
+    undoPartly: 'Moves, comments and database settings cannot be undone automatically.',
   },
   'zh-TW': {
     desc: '讓 AI 尋找、閱讀、新增和修改你的 Notion 頁面。每次修改前都會先問你。',
@@ -148,6 +166,15 @@ export const notionStrings = {
     connectFirst: 'AI 尚未連接 Notion。',
     toolRead: '讀取 Notion',
     toolChange: '修改 Notion',
+    undo: '復原這次 AI 變更',
+    undoBusy: '正在復原…',
+    undoDone: '已復原這次變更。',
+    undoPending: '已交給 Notion 還原，頁面稍後會更新。',
+    undoAsk:
+      'AI 修改之後，頁面可能又有過編輯。繼續復原的話，那些編輯和之後加入的評論也會一併退回。',
+    undoAnyway: '仍要復原',
+    undoFailed: '復原失敗。可以再試一次，或在 Notion 頁面的「版本歷史」中還原。',
+    undoPartly: '其中移動、評論或資料庫設定等變更無法自動復原。',
   },
   ja: {
     desc: 'AI が Notion のページを検索、閲覧、作成、編集できるようにします。変更の前に毎回確認します。',
@@ -198,6 +225,16 @@ export const notionStrings = {
     connectFirst: 'AI はまだ Notion に接続されていません。',
     toolRead: 'Notion を読み取り',
     toolChange: 'Notion を変更',
+    undo: 'AI の今回の変更を元に戻す',
+    undoBusy: '元に戻しています…',
+    undoDone: '今回の変更を元に戻しました。',
+    undoPending: 'Notion がページを復元しています。まもなく反映されます。',
+    undoAsk:
+      'AI の変更後にページが編集された可能性があります。元に戻すと、その編集と以後のコメントも失われます。',
+    undoAnyway: 'それでも元に戻す',
+    undoFailed:
+      '元に戻せませんでした。もう一度試すか、Notion のバージョン履歴から復元してください。',
+    undoPartly: '移動、コメント、データベース設定の変更は自動では元に戻せません。',
   },
   ko: {
     desc: 'AI가 Notion 페이지를 찾고, 읽고, 만들고, 수정할 수 있게 합니다. 변경하기 전에 매번 확인합니다.',
@@ -246,6 +283,15 @@ export const notionStrings = {
     connectFirst: 'AI가 아직 Notion에 연결되지 않았습니다.',
     toolRead: 'Notion 읽기',
     toolChange: 'Notion 변경',
+    undo: '이번 AI 변경 취소',
+    undoBusy: '취소하는 중…',
+    undoDone: '이번 변경을 취소했습니다.',
+    undoPending: 'Notion이 페이지를 복원하고 있습니다. 곧 반영됩니다.',
+    undoAsk:
+      'AI가 변경한 뒤 페이지가 편집되었을 수 있습니다. 취소하면 그 편집과 이후 댓글도 사라집니다.',
+    undoAnyway: '그래도 취소',
+    undoFailed: '취소하지 못했습니다. 다시 시도하거나 Notion의 버전 기록에서 복원하세요.',
+    undoPartly: '이동, 댓글, 데이터베이스 설정 변경은 자동으로 취소할 수 없습니다.',
   },
   fr: {
     desc: "Laissez l'IA chercher, lire, créer et modifier vos pages Notion. Elle vous demande avant chaque modification.",
@@ -296,6 +342,17 @@ export const notionStrings = {
     connectFirst: "L'IA n'est pas encore connectée à Notion.",
     toolRead: 'Lecture de Notion',
     toolChange: 'Modification de Notion',
+    undo: 'Annuler ces modifications de l’IA',
+    undoBusy: 'Annulation…',
+    undoDone: 'Modifications annulées.',
+    undoPending: 'Notion restaure la page ; elle sera bientôt à jour.',
+    undoAsk:
+      'La page a peut-être été modifiée depuis. Annuler supprimera aussi ces modifications et les commentaires ajoutés depuis.',
+    undoAnyway: 'Annuler quand même',
+    undoFailed:
+      'Annulation impossible. Réessayez ou restaurez la page depuis son historique des versions dans Notion.',
+    undoPartly:
+      'Les déplacements, commentaires et réglages de base de données ne peuvent pas être annulés automatiquement.',
   },
   de: {
     desc: 'Die KI kann deine Notion-Seiten suchen, lesen, erstellen und bearbeiten. Vor jeder Änderung fragt sie nach.',
@@ -346,6 +403,17 @@ export const notionStrings = {
     connectFirst: 'Die KI ist noch nicht mit Notion verbunden.',
     toolRead: 'Notion lesen',
     toolChange: 'Notion ändern',
+    undo: 'Diese KI-Änderungen rückgängig machen',
+    undoBusy: 'Wird rückgängig gemacht…',
+    undoDone: 'Änderungen rückgängig gemacht.',
+    undoPending: 'Notion stellt die Seite wieder her; sie wird gleich aktualisiert.',
+    undoAsk:
+      'Die Seite wurde seit der KI-Änderung möglicherweise bearbeitet. Auch diese Bearbeitungen und spätere Kommentare gehen verloren.',
+    undoAnyway: 'Trotzdem rückgängig machen',
+    undoFailed:
+      'Rückgängig machen fehlgeschlagen. Erneut versuchen oder die Seite in Notion über den Versionsverlauf wiederherstellen.',
+    undoPartly:
+      'Verschiebungen, Kommentare und Datenbankeinstellungen lassen sich nicht automatisch rückgängig machen.',
   },
   es: {
     desc: 'Permite que la IA busque, lea, cree y edite tus páginas de Notion. Te pregunta antes de cada cambio.',
@@ -396,6 +464,17 @@ export const notionStrings = {
     connectFirst: 'La IA aún no está conectada a Notion.',
     toolRead: 'Leer Notion',
     toolChange: 'Cambiar Notion',
+    undo: 'Deshacer estos cambios de la IA',
+    undoBusy: 'Deshaciendo…',
+    undoDone: 'Cambios deshechos.',
+    undoPending: 'Notion está restaurando la página; se actualizará en breve.',
+    undoAsk:
+      'Es posible que la página se haya editado después. Al deshacer también se perderán esas ediciones y los comentarios posteriores.',
+    undoAnyway: 'Deshacer de todos modos',
+    undoFailed:
+      'No se pudo deshacer. Inténtalo de nuevo o restaura la página desde su historial de versiones en Notion.',
+    undoPartly:
+      'Los movimientos, comentarios y ajustes de bases de datos no se pueden deshacer automáticamente.',
   },
   it: {
     desc: "Consenti all'IA di cercare, leggere, creare e modificare le tue pagine Notion. Chiede conferma prima di ogni modifica.",
@@ -446,6 +525,17 @@ export const notionStrings = {
     connectFirst: "L'IA non è ancora connessa a Notion.",
     toolRead: 'Lettura di Notion',
     toolChange: 'Modifica di Notion',
+    undo: 'Annulla queste modifiche dell’IA',
+    undoBusy: 'Annullamento…',
+    undoDone: 'Modifiche annullate.',
+    undoPending: 'Notion sta ripristinando la pagina; si aggiornerà a breve.',
+    undoAsk:
+      'La pagina potrebbe essere stata modificata in seguito. Annullando si perdono anche quelle modifiche e i commenti successivi.',
+    undoAnyway: 'Annulla comunque',
+    undoFailed:
+      'Annullamento non riuscito. Riprova o ripristina la pagina dalla cronologia delle versioni in Notion.',
+    undoPartly:
+      'Spostamenti, commenti e impostazioni dei database non si possono annullare automaticamente.',
   },
   pt: {
     desc: 'Permita que a IA procure, leia, crie e edite as suas páginas do Notion. Ela pergunta antes de cada alteração.',
@@ -496,6 +586,17 @@ export const notionStrings = {
     connectFirst: 'A IA ainda não está conectada ao Notion.',
     toolRead: 'Ler o Notion',
     toolChange: 'Alterar o Notion',
+    undo: 'Desfazer estas alterações da IA',
+    undoBusy: 'Desfazendo…',
+    undoDone: 'Alterações desfeitas.',
+    undoPending: 'O Notion está restaurando a página; ela será atualizada em breve.',
+    undoAsk:
+      'A página pode ter sido editada depois. Desfazer também remove essas edições e os comentários posteriores.',
+    undoAnyway: 'Desfazer mesmo assim',
+    undoFailed:
+      'Não foi possível desfazer. Tente de novo ou restaure a página pelo histórico de versões no Notion.',
+    undoPartly:
+      'Movimentações, comentários e configurações de banco de dados não podem ser desfeitos automaticamente.',
   },
   ru: {
     desc: 'Позвольте ИИ искать, читать, создавать и изменять ваши страницы Notion. Перед каждым изменением он спросит вас.',
@@ -546,6 +647,16 @@ export const notionStrings = {
     connectFirst: 'ИИ ещё не подключён к Notion.',
     toolRead: 'Чтение Notion',
     toolChange: 'Изменение Notion',
+    undo: 'Отменить эти изменения ИИ',
+    undoBusy: 'Отмена…',
+    undoDone: 'Изменения отменены.',
+    undoPending: 'Notion восстанавливает страницу; скоро она обновится.',
+    undoAsk:
+      'Возможно, страницу правили после ИИ. Отмена удалит и эти правки, и добавленные позже комментарии.',
+    undoAnyway: 'Всё равно отменить',
+    undoFailed:
+      'Не удалось отменить. Повторите попытку или восстановите страницу из истории версий в Notion.',
+    undoPartly: 'Перемещения, комментарии и настройки баз данных нельзя отменить автоматически.',
   },
   pl: {
     desc: 'Pozwól AI wyszukiwać, czytać, tworzyć i edytować Twoje strony Notion. Zapyta przed każdą zmianą.',
@@ -596,6 +707,16 @@ export const notionStrings = {
     connectFirst: 'AI nie jest jeszcze połączone z Notion.',
     toolRead: 'Odczyt Notion',
     toolChange: 'Zmiana w Notion',
+    undo: 'Cofnij te zmiany AI',
+    undoBusy: 'Cofanie…',
+    undoDone: 'Zmiany cofnięte.',
+    undoPending: 'Notion przywraca stronę; wkrótce się zaktualizuje.',
+    undoAsk:
+      'Strona mogła być później edytowana. Cofnięcie usunie też te zmiany i późniejsze komentarze.',
+    undoAnyway: 'Cofnij mimo to',
+    undoFailed:
+      'Nie udało się cofnąć. Spróbuj ponownie lub przywróć stronę z historii wersji w Notion.',
+    undoPartly: 'Przeniesień, komentarzy i ustawień baz danych nie można cofnąć automatycznie.',
   },
   cs: {
     desc: 'Umožněte AI hledat, číst, vytvářet a upravovat vaše stránky v Notion. Před každou změnou se zeptá.',
@@ -646,6 +767,16 @@ export const notionStrings = {
     connectFirst: 'AI zatím není připojena k Notion.',
     toolRead: 'Čtení Notion',
     toolChange: 'Změna v Notion',
+    undo: 'Vrátit tyto změny AI',
+    undoBusy: 'Vracení změn…',
+    undoDone: 'Změny vráceny.',
+    undoPending: 'Notion stránku obnovuje; brzy se aktualizuje.',
+    undoAsk:
+      'Stránka mohla být mezitím upravena. Vrácením přijdete i o tyto úpravy a pozdější komentáře.',
+    undoAnyway: 'Přesto vrátit',
+    undoFailed:
+      'Změny se nepodařilo vrátit. Zkuste to znovu nebo stránku obnovte z historie verzí v Notion.',
+    undoPartly: 'Přesuny, komentáře a nastavení databází nelze vrátit automaticky.',
   },
   nl: {
     desc: "Laat de AI je Notion-pagina's zoeken, lezen, maken en bewerken. Voor elke wijziging vraagt de AI het je.",
@@ -696,6 +827,17 @@ export const notionStrings = {
     connectFirst: 'De AI is nog niet verbonden met Notion.',
     toolRead: 'Notion lezen',
     toolChange: 'Notion wijzigen',
+    undo: 'Deze AI-wijzigingen ongedaan maken',
+    undoBusy: 'Ongedaan maken…',
+    undoDone: 'Wijzigingen ongedaan gemaakt.',
+    undoPending: 'Notion herstelt de pagina; die wordt zo bijgewerkt.',
+    undoAsk:
+      'De pagina is mogelijk daarna nog bewerkt. Ook die bewerkingen en latere opmerkingen gaan dan verloren.',
+    undoAnyway: 'Toch ongedaan maken',
+    undoFailed:
+      'Ongedaan maken is mislukt. Probeer het opnieuw of herstel de pagina via de versiegeschiedenis in Notion.',
+    undoPartly:
+      'Verplaatsingen, opmerkingen en database-instellingen kunnen niet automatisch ongedaan worden gemaakt.',
   },
   ms: {
     desc: 'Benarkan AI mencari, membaca, mencipta dan menyunting halaman Notion anda. AI bertanya sebelum setiap perubahan.',
@@ -746,6 +888,17 @@ export const notionStrings = {
     connectFirst: 'AI belum disambungkan ke Notion.',
     toolRead: 'Baca Notion',
     toolChange: 'Ubah Notion',
+    undo: 'Buat asal perubahan AI ini',
+    undoBusy: 'Membuat asal…',
+    undoDone: 'Perubahan telah dibuat asal.',
+    undoPending: 'Notion sedang memulihkan halaman; ia akan dikemas kini sebentar lagi.',
+    undoAsk:
+      'Halaman mungkin telah disunting selepas itu. Suntingan tersebut dan komen selepasnya juga akan hilang.',
+    undoAnyway: 'Buat asal juga',
+    undoFailed:
+      'Tidak dapat dibuat asal. Cuba lagi atau pulihkan halaman daripada sejarah versi di Notion.',
+    undoPartly:
+      'Pemindahan, komen dan tetapan pangkalan data tidak boleh dibuat asal secara automatik.',
   },
   id: {
     desc: 'Izinkan AI mencari, membaca, membuat, dan mengedit halaman Notion Anda. AI bertanya sebelum setiap perubahan.',
@@ -795,6 +948,15 @@ export const notionStrings = {
     connectFirst: 'AI belum terhubung ke Notion.',
     toolRead: 'Membaca Notion',
     toolChange: 'Mengubah Notion',
+    undo: 'Urungkan perubahan AI ini',
+    undoBusy: 'Mengurungkan…',
+    undoDone: 'Perubahan diurungkan.',
+    undoPending: 'Notion sedang memulihkan halaman; sebentar lagi diperbarui.',
+    undoAsk:
+      'Halaman mungkin telah diedit setelahnya. Editan itu dan komentar sesudahnya juga akan hilang.',
+    undoAnyway: 'Tetap urungkan',
+    undoFailed: 'Gagal mengurungkan. Coba lagi atau pulihkan halaman dari riwayat versi di Notion.',
+    undoPartly: 'Pemindahan, komentar, dan pengaturan database tidak dapat diurungkan otomatis.',
   },
   vi: {
     desc: 'Cho phép AI tìm, đọc, tạo và chỉnh sửa các trang Notion của bạn. AI luôn hỏi bạn trước mỗi thay đổi.',
@@ -844,6 +1006,16 @@ export const notionStrings = {
     connectFirst: 'AI chưa được kết nối với Notion.',
     toolRead: 'Đọc Notion',
     toolChange: 'Thay đổi Notion',
+    undo: 'Hoàn tác các thay đổi này của AI',
+    undoBusy: 'Đang hoàn tác…',
+    undoDone: 'Đã hoàn tác.',
+    undoPending: 'Notion đang khôi phục trang; trang sẽ sớm được cập nhật.',
+    undoAsk:
+      'Trang có thể đã được chỉnh sửa sau đó. Hoàn tác cũng xóa các chỉnh sửa ấy và bình luận thêm sau.',
+    undoAnyway: 'Vẫn hoàn tác',
+    undoFailed:
+      'Không hoàn tác được. Hãy thử lại hoặc khôi phục trang từ lịch sử phiên bản trong Notion.',
+    undoPartly: 'Việc di chuyển, bình luận và cài đặt cơ sở dữ liệu không thể tự động hoàn tác.',
   },
   th: {
     desc: 'ให้ AI ค้นหา อ่าน สร้าง และแก้ไขหน้า Notion ของคุณ โดยจะถามคุณก่อนการเปลี่ยนแปลงทุกครั้ง',
@@ -893,6 +1065,15 @@ export const notionStrings = {
     connectFirst: 'AI ยังไม่ได้เชื่อมต่อกับ Notion',
     toolRead: 'อ่าน Notion',
     toolChange: 'เปลี่ยนแปลง Notion',
+    undo: 'เลิกทำการเปลี่ยนแปลงของ AI ครั้งนี้',
+    undoBusy: 'กำลังเลิกทำ…',
+    undoDone: 'เลิกทำแล้ว',
+    undoPending: 'Notion กำลังกู้คืนหน้า อีกสักครู่จะอัปเดต',
+    undoAsk:
+      'หน้านี้อาจถูกแก้ไขหลังจากนั้น หากเลิกทำ การแก้ไขและความคิดเห็นที่เพิ่มภายหลังจะหายไปด้วย',
+    undoAnyway: 'เลิกทำต่อไป',
+    undoFailed: 'เลิกทำไม่สำเร็จ ลองอีกครั้งหรือกู้คืนหน้าจากประวัติเวอร์ชันใน Notion',
+    undoPartly: 'การย้าย ความคิดเห็น และการตั้งค่าฐานข้อมูลเลิกทำอัตโนมัติไม่ได้',
   },
   ar: {
     desc: 'اسمح للذكاء الاصطناعي بالبحث في صفحات Notion وقراءتها وإنشائها وتعديلها. سيسألك قبل كل تغيير.',
@@ -943,6 +1124,14 @@ export const notionStrings = {
     connectFirst: 'الذكاء الاصطناعي غير متصل بـ Notion بعد.',
     toolRead: 'قراءة Notion',
     toolChange: 'تغيير Notion',
+    undo: 'التراجع عن تغييرات الذكاء الاصطناعي هذه',
+    undoBusy: 'جارٍ التراجع…',
+    undoDone: 'تم التراجع عن التغييرات.',
+    undoPending: 'يستعيد Notion الصفحة الآن وستُحدَّث قريبًا.',
+    undoAsk: 'ربما عُدّلت الصفحة بعد ذلك. سيزيل التراجع تلك التعديلات والتعليقات اللاحقة أيضًا.',
+    undoAnyway: 'التراجع على أي حال',
+    undoFailed: 'تعذّر التراجع. أعد المحاولة أو استعد الصفحة من سجل الإصدارات في Notion.',
+    undoPartly: 'لا يمكن التراجع تلقائيًا عن النقل والتعليقات وإعدادات قواعد البيانات.',
   },
   he: {
     desc: 'אפשר לבינה המלאכותית לחפש, לקרוא, ליצור ולערוך את דפי Notion שלך. היא תשאל אותך לפני כל שינוי.',
@@ -992,6 +1181,14 @@ export const notionStrings = {
     connectFirst: 'הבינה המלאכותית עדיין לא מחוברת ל-Notion.',
     toolRead: 'קריאת Notion',
     toolChange: 'שינוי Notion',
+    undo: 'ביטול שינויי ה-AI האלה',
+    undoBusy: 'מבטל…',
+    undoDone: 'השינויים בוטלו.',
+    undoPending: 'Notion משחזר את הדף; הוא יתעדכן בקרוב.',
+    undoAsk: 'ייתכן שהדף נערך מאז. הביטול יסיר גם את העריכות האלה ותגובות שנוספו אחר כך.',
+    undoAnyway: 'לבטל בכל זאת',
+    undoFailed: 'הביטול נכשל. אפשר לנסות שוב או לשחזר את הדף מהיסטוריית הגרסאות ב-Notion.',
+    undoPartly: 'אי אפשר לבטל אוטומטית העברות, תגובות והגדרות מסד נתונים.',
   },
   hi: {
     desc: 'AI को आपके Notion पेज खोजने, पढ़ने, बनाने और बदलने दें। हर बदलाव से पहले वह आपसे पूछेगा।',
@@ -1041,6 +1238,15 @@ export const notionStrings = {
     connectFirst: 'AI अभी Notion से कनेक्ट नहीं है।',
     toolRead: 'Notion पढ़ना',
     toolChange: 'Notion बदलना',
+    undo: 'AI के ये बदलाव पूर्ववत करें',
+    undoBusy: 'पूर्ववत किया जा रहा है…',
+    undoDone: 'बदलाव पूर्ववत किए गए।',
+    undoPending: 'Notion पेज को बहाल कर रहा है; वह जल्द अपडेट होगा।',
+    undoAsk:
+      'इसके बाद पेज में संपादन हुआ हो सकता है। पूर्ववत करने पर वे संपादन और बाद की टिप्पणियाँ भी हट जाएँगी।',
+    undoAnyway: 'फिर भी पूर्ववत करें',
+    undoFailed: 'पूर्ववत नहीं हो सका। फिर कोशिश करें या Notion के संस्करण इतिहास से पेज बहाल करें।',
+    undoPartly: 'स्थानांतरण, टिप्पणियाँ और डेटाबेस सेटिंग अपने आप पूर्ववत नहीं हो सकतीं।',
   },
   tr: {
     desc: 'Yapay zekânın Notion sayfalarınızı bulmasına, okumasına, oluşturmasına ve düzenlemesine izin verin. Her değişiklikten önce size sorar.',
@@ -1091,6 +1297,16 @@ export const notionStrings = {
     connectFirst: "Yapay zekâ henüz Notion'a bağlı değil.",
     toolRead: 'Notion okuma',
     toolChange: 'Notion değişikliği',
+    undo: 'Bu yapay zekâ değişikliklerini geri al',
+    undoBusy: 'Geri alınıyor…',
+    undoDone: 'Değişiklikler geri alındı.',
+    undoPending: 'Notion sayfayı geri yüklüyor; kısa süre sonra güncellenecek.',
+    undoAsk:
+      'Sayfa daha sonra düzenlenmiş olabilir. Geri alınırsa o düzenlemeler ve sonraki yorumlar da kaybolur.',
+    undoAnyway: 'Yine de geri al',
+    undoFailed:
+      'Geri alınamadı. Yeniden deneyin veya sayfayı Notion’daki sürüm geçmişinden geri yükleyin.',
+    undoPartly: 'Taşımalar, yorumlar ve veritabanı ayarları otomatik olarak geri alınamaz.',
   },
   hu: {
     desc: 'Engedélyezze, hogy az MI keressen, olvasson, létrehozzon és szerkesszen Notion-oldalakat. Minden módosítás előtt megkérdezi.',
@@ -1141,5 +1357,16 @@ export const notionStrings = {
     connectFirst: 'Az MI még nincs csatlakoztatva a Notionhöz.',
     toolRead: 'Notion olvasása',
     toolChange: 'Notion módosítása',
+    undo: 'Az AI e módosításainak visszavonása',
+    undoBusy: 'Visszavonás…',
+    undoDone: 'Módosítások visszavonva.',
+    undoPending: 'A Notion visszaállítja az oldalt; hamarosan frissül.',
+    undoAsk:
+      'Az oldalt azóta szerkeszthették. A visszavonás ezeket a szerkesztéseket és a későbbi megjegyzéseket is törli.',
+    undoAnyway: 'Visszavonás mégis',
+    undoFailed:
+      'Nem sikerült visszavonni. Próbálja újra, vagy állítsa vissza az oldalt a Notion verzióelőzményeiből.',
+    undoPartly:
+      'Az áthelyezések, megjegyzések és adatbázis-beállítások nem vonhatók vissza automatikusan.',
   },
 } satisfies Record<Lang, NotionStrings>

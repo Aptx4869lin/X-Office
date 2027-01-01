@@ -109,6 +109,18 @@ describe('changes', () => {
     expect(changes()).toHaveLength(1)
   })
 
+  it('takes an agreed change back, without offering that to the AI', async () => {
+    fake.state.pages = [{ at: 0, text: 'Buy tea.' }]
+    const done = run('notion-update-page', { ...edit, allow_async: true })
+    emit(C.answer, page, (await asked()).id, true, false)
+    const { change } = await done
+    expect(changes()[0]!.arguments).toEqual(edit)
+    expect(fake.state.pages.at(-1)!.text).toBe('Buy tea. Buy milk.')
+    expect(await invoke(C.undo, page, [change], false)).toEqual({ state: 'done', partly: false })
+    expect(fake.state.pages.at(-1)!.text).toBe('Buy tea.')
+    expect((await run('notion-restore-version', { page: 'p1' })).isError).toBe(true)
+  })
+
   it('takes no answer from another page', async () => {
     const done = run('notion-update-page', edit)
     const approval = await asked()
