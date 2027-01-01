@@ -38,4 +38,4 @@ npm run dev
 
 ## 许可证
 
-和 GenOffice 一样使用 [Apache License 2.0](../../LICENSE)，另见 [NOTICE](../../NOTICE)。`ee/` 目录使用单独的[许可证](../../ee/LICENSE)。GenOffice 和 Genspark 是 Mainfunc, Inc. 的商标。
+和 GenOffice 一样使用 [Apache License 2.0](../../LICENSE)，另见 [NOTICE](../../NOTICE)。GenOffice 和 Genspark 是 Mainfunc, Inc. 的商标。

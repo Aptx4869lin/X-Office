@@ -64,14 +64,25 @@ fi
 
 git switch -q --no-track -c "$branch" origin/main
 echo "Merging $name into $branch..."
+# ee/ is under the official enterprise license; this fork does not carry it.
 if ! git merge --no-ff --no-stat -m "Merge upstream GenOffice $name" "$ref"; then
-  echo
-  echo "Conflicts to resolve:"
-  git diff --name-only --diff-filter=U | sed 's/^/  /'
-  echo "Edit them, then run: git add <files> && git commit"
-  echo "Also set \"genoffice\" in fork/brand/version.json to the new release."
-  echo "To give up:          git merge --abort && git switch main && git branch -D $branch"
-  exit 2
+  git rev-parse -q --verify MERGE_HEAD >/dev/null || die "the merge could not start"
+  git rm -rfq --ignore-unmatch ee
+  conflicts="$(git diff --name-only --diff-filter=U)"
+  if [ -z "$conflicts" ]; then
+    git commit -q --no-edit
+  else
+    echo
+    echo "Conflicts to resolve:"
+    echo "$conflicts" | sed 's/^/  /'
+    echo "Edit them, then run: git add <files> && git commit"
+    echo "Also set \"genoffice\" in fork/brand/version.json to the new release."
+    echo "To give up:          git merge --abort && git switch main && git branch -D $branch"
+    exit 2
+  fi
+elif [ -n "$(git ls-files ee)" ]; then
+  git rm -rfq ee
+  git commit -q --amend --no-edit
 fi
 
 case "$name" in

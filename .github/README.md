@@ -57,6 +57,5 @@ updates; the full guide, in Chinese, is
 
 ## License
 
-[Apache License 2.0](../LICENSE), like GenOffice; see [NOTICE](../NOTICE). The
-`ee/` directory has its own [license](../ee/LICENSE). GenOffice and Genspark are
-trademarks of Mainfunc, Inc.
+[Apache License 2.0](../LICENSE), like GenOffice; see [NOTICE](../NOTICE).
+GenOffice and Genspark are trademarks of Mainfunc, Inc.

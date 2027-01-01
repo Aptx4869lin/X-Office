@@ -132,4 +132,6 @@ neither edit nor delete them.
   under an `i18n/` directory.
 - Before any public release, replace the remaining GenOffice and Genspark names
   and the app icon, and keep `LICENSE` and `NOTICE`.
-- Do not use code under `ee/` in production or distribute it.
+- The official `ee/` directory (enterprise license, no production use or
+  distribution) is removed here. `fork/sync-upstream.sh` drops it again when an
+  update brings it back; never restore it or copy code from it.
