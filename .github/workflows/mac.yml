@@ -56,6 +56,9 @@ jobs:
       # no Apple certificate: signed for this app only, not notarized
       - name: Package
         working-directory: apps/shell
+        env:
+          # pull requests skip signing by default; no certificate or secret is used here
+          CSC_FOR_PULL_REQUEST: 'true'
         run: |
           npx electron-builder --mac dir --arm64 --publish never \
             -c.directories.output="$RUNNER_TEMP/dist" -c.mac.identity=- \
