@@ -13,6 +13,7 @@ import logoMark from './assets/x-office-mark.png'
 import type { NotionApi } from '@genoffice/notion'
 import { NotionMark } from '@genoffice/notion/react'
 import { KbAskPanel } from './KbAskPanel'
+import { DeleteKept, DeleteSelected } from './delete-scope'
 import { FileBadge } from './file-badge'
 import { placeFolderMenu } from './folder-menu-position'
 import type {
@@ -3346,14 +3347,13 @@ export function Home() {
                     {t('removeFromList')}
                   </button>
                 )}
-                {selectedPaths.every(deletableAt) && (
-                  <button
-                    className="selection-action danger"
-                    onClick={() => deleteFiles(selectedPaths)}
-                  >
-                    {t('deleteFiles')}
-                  </button>
-                )}
+                <DeleteSelected
+                  label={t('deleteFiles')}
+                  lang={lang}
+                  selected={selectedPaths}
+                  deletable={deletableAt}
+                  onDelete={deleteFiles}
+                />
                 <button className="selection-action" onClick={() => setSelected(new Set())}>
                   {t('cancel')}
                 </button>
@@ -3646,6 +3646,10 @@ export function Home() {
                 )}
               </ul>
             )}
+            <DeleteKept
+              lang={lang}
+              count={selectedPaths.filter((path) => !deletableAt(path)).length}
+            />
             <div className="modal-buttons">
               <button
                 className="btn btn-secondary"

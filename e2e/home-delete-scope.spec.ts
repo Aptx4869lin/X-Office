@@ -54,17 +54,26 @@ test('only files in a sidebar folder can be deleted from Home', async () => {
     await expect(menuDelete).toBeVisible()
     await page.keyboard.press('Escape')
 
-    // one file from elsewhere takes the action away from the whole selection
-    await row('mine.md').locator('input[type=checkbox]').check({ force: true })
-    await expect(barDelete).toBeVisible()
+    // nothing in the selection may be deleted: the action stays, switched off
     await row('viewed.md').locator('input[type=checkbox]').check({ force: true })
-    await expect(barDelete).toHaveCount(0)
+    await expect(barDelete).toBeDisabled()
+    const note = page.locator('.delete-scope-note')
+    await expect(note).toHaveText('Only files in sidebar folders can be deleted')
+
+    // a mixed selection: it takes the one it may and says what stays
+    await row('mine.md').locator('input[type=checkbox]').check({ force: true })
+    await expect(barDelete).toHaveText('Delete files (1)')
     await page.screenshot({ path: screenshotPath('home-delete-scope-mixed') })
-    await row('viewed.md').locator('input[type=checkbox]').uncheck({ force: true })
     await barDelete.click()
-    await page.locator('.btn-danger').click()
+    const dialog = page.locator('.home-modal')
+    await expect(dialog).toContainText('mine.md')
+    await expect(dialog).not.toContainText('viewed.md')
+    await expect(dialog.locator('.delete-scope-kept')).toContainText('will be kept: 1')
+    await page.screenshot({ path: screenshotPath('home-delete-scope-confirm') })
+    await dialog.locator('.btn-danger').click()
     await expect(row('mine.md')).toHaveCount(0)
     expect(existsSync(mine)).toBe(false)
+    expect(existsSync(viewed)).toBe(true)
 
     // the main process refuses on its own, whatever a page asks for
     await askMainToDelete(page, [viewed, also])

@@ -1,0 +1,26 @@
+.selection-action.danger:disabled {
+  color: var(--text-tertiary);
+  border-color: var(--border);
+  background: var(--surface);
+  cursor: default;
+}
+
+/* gives way to the buttons and the search box: it wraps, they do not */
+.recents-toolbar .selection-bar:has(.delete-scope-note) .selection-action,
+.recents-toolbar .selection-bar:has(.delete-scope-note) .selection-count {
+  flex: none;
+  white-space: nowrap;
+}
+
+.delete-scope-note {
+  order: 1;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.home-modal .delete-scope-kept {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
