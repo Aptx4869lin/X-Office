@@ -22,6 +22,12 @@ bash fork/sync-upstream.sh           # 合并最新发布版本
 
 **同步 PR 只能用「Create a merge commit」合并。** 用 squash 或 rebase 会丢掉共同历史，下次同步会重新出现已解决的冲突。同理，不要用 GitHub 页面上的「Sync fork → Discard commits」，它会丢弃我们的提交。
 
+### 自动拉取新版本
+
+GitHub 每天运行一次 `fork/pull-official.sh`（`.github/workflows/official.yml`）：官方有新发布版本时，把它原样放到新分支 `official/<版本>`，不合并，也不改动 `main`，并开一个 issue 提醒。已经合并过或已有分支的版本会跳过。
+
+不要在这些分支上提交。不需要的分支可以删除，但如果它是最新版本且还没合并，第二天会重新建出来。真正合并仍用上面的 `sync-upstream.sh`。
+
 ## 怎样改动冲突最少
 
 - 新功能放进新目录或新的 `packages/*`，在官方文件里只留少量接入代码。

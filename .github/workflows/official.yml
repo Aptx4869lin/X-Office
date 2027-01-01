@@ -1,0 +1,43 @@
+name: Official release
+
+# This fork's own job: once a day, copies a new official release unchanged to
+# the branch official/<version> and opens an issue about it. It merges nothing
+# and never touches main.
+
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: official-release
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Copy the newest release to its branch
+        id: pull
+        run: bash fork/pull-official.sh
+
+      # assigned to the owner, so GitHub notifies them
+      - name: Open an issue about the new branch
+        if: steps.pull.outputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.pull.outputs.version }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" --assignee "$GITHUB_REPOSITORY_OWNER" \
+            --title "Official release $VERSION is available" \
+            --body "Copied unchanged to the branch [official/$VERSION]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/official/$VERSION). Nothing was merged. Compare with [main]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...official/$VERSION)."

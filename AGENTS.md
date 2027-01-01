@@ -23,6 +23,12 @@ When asked to sync upstream:
 4. Merge into `main` with the official history intact. Never squash or rebase
    a sync branch, and never discard our commits to match upstream.
 
+The `Official release` workflow (`official.yml`, ours) runs
+`fork/pull-official.sh` every day: a new release is copied unchanged to the
+branch `official/<version>`, an issue announces it, and nothing is merged. Never
+commit on those branches; merging still goes through the steps above, when the
+user asks.
+
 ## Testing: on GitHub, not on this computer
 
 The full test suite is slow and heats up the user's 8 GB Mac. The `CI`
