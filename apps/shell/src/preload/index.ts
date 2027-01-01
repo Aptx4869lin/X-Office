@@ -40,7 +40,6 @@ import type { ProjectApi } from '@genoffice/project-store'
 import { HOME_CHANNELS } from '../shared/home-api'
 import {
   VOICE_SHELL_CHANNELS,
-  type OwnVoiceState,
   type VoicePrefsState,
   type VoiceShellApi,
 } from '../shared/voice-shell-api'
@@ -916,27 +915,13 @@ const voiceShellApi: VoiceShellApi = {
     ipcRenderer.on(VOICE_SHELL_CHANNELS.listeningChanged, listener)
     return () => ipcRenderer.removeListener(VOICE_SHELL_CHANNELS.listeningChanged, listener)
   },
-  getModels: () => ipcRenderer.invoke(VOICE_SHELL_CHANNELS.getModels),
-  setModels: (settings) => ipcRenderer.invoke(VOICE_SHELL_CHANNELS.setModels, settings),
-  testModels: (settings) => ipcRenderer.invoke(VOICE_SHELL_CHANNELS.testModels, settings),
   getPrefs: () => ipcRenderer.invoke(VOICE_SHELL_CHANNELS.getPrefs),
-  setPrefs: (change, notesFrom) =>
-    ipcRenderer.invoke(VOICE_SHELL_CHANNELS.setPrefs, change, notesFrom),
+  setPrefs: (change) => ipcRenderer.invoke(VOICE_SHELL_CHANNELS.setPrefs, change),
+  testModel: (model) => ipcRenderer.invoke(VOICE_SHELL_CHANNELS.testModel, model),
   onPrefsChanged: (handler) => {
     const listener = (_event: unknown, state: VoicePrefsState): void => handler(state)
     ipcRenderer.on(VOICE_SHELL_CHANNELS.prefsChanged, listener)
     return () => ipcRenderer.removeListener(VOICE_SHELL_CHANNELS.prefsChanged, listener)
-  },
-  getOwnVoice: () => ipcRenderer.invoke(VOICE_SHELL_CHANNELS.getOwnVoice),
-  createOwnVoice: (pcm) => ipcRenderer.invoke(VOICE_SHELL_CHANNELS.createOwnVoice, pcm),
-  removeOwnVoice: () => ipcRenderer.invoke(VOICE_SHELL_CHANNELS.removeOwnVoice),
-  previewOwnVoice: (text) => ipcRenderer.invoke(VOICE_SHELL_CHANNELS.previewOwnVoice, text),
-  ownVoiceMicAccess: async () =>
-    (await ipcRenderer.invoke(VOICE_SHELL_CHANNELS.ownVoiceMicAccess)) === true,
-  onOwnVoiceChanged: (handler) => {
-    const listener = (_event: unknown, state: OwnVoiceState): void => handler(state)
-    ipcRenderer.on(VOICE_SHELL_CHANNELS.ownVoiceChanged, listener)
-    return () => ipcRenderer.removeListener(VOICE_SHELL_CHANNELS.ownVoiceChanged, listener)
   },
 }
 contextBridge.exposeInMainWorld('genofficeVoiceShell', voiceShellApi)

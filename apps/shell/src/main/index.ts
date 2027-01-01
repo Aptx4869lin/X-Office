@@ -8372,12 +8372,6 @@ app.whenReady().then(async () => {
   installVoiceControl({
     tools: buildInProcessTools,
     documents: async () => (tabManager ? await tabManager.openDocuments() : []),
-    cli: {
-      executable: process.execPath,
-      entry: app.isPackaged
-        ? join(process.resourcesPath, 'cli', 'genoffice.cjs')
-        : join(APPS_ROOT, '..', 'packages', 'cli', 'dist', 'genoffice.cjs'),
-    },
     parentWindow: () => shellWindow,
     openSettings: () => openSettingsView('voice'),
     tabContents: (id) => tabManager?.webContentsForTab(id),
@@ -8388,11 +8382,6 @@ app.whenReady().then(async () => {
     notionTab: () =>
       tabManager?.list().find((entry) => entry.active && entry.kind === 'notion') ?? null,
     showTab: (id) => tabManager?.activateTab(id),
-    showHome: () => tabManager?.openHomeTab(),
-    closeTabs: async (ids) => {
-      if (tabManager) await closeTabsInOrder(tabManager, ids)
-    },
-    reopenClosed: () => recentlyClosed.reopenNext(openDocumentPath, existsSync),
     showWindow: () => {
       if (!shellWindow || shellWindow.isDestroyed()) return
       if (shellWindow.isMinimized()) shellWindow.restore()

@@ -2685,7 +2685,7 @@ export function SettingsModal({
                 </div>
               </>
             )}
-            {section === 'voice' && <VoiceSettingsSection t={t} languages={LANG_OPTIONS} />}
+            {section === 'voice' && <VoiceSettingsSection t={t} />}
             {section === 'integrations' && (
               <>
                 {window.notionApi && <NotionSettings lang={lang} api={window.notionApi} />}

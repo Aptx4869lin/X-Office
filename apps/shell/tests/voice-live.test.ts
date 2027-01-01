@@ -1,10 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
-
-vi.mock('electron', () => ({ app: { isPackaged: false } }))
-
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { LiveSession, tryLiveModel } from '../src/main/voice-live/live-session'
 import { geminiKey, tidy } from '../src/main/voice-live/live-voice'
 import { PanelTasks, type PanelPort } from '../src/main/voice-live/panel-tasks'
 import { firstPlace, grown, resized } from '../src/main/voice-live/window-place'
+import { previewAddresses } from '../src/main/voice/voice-agent'
 import { boardList, cellValue, deckList, smallEdits } from '../src/main/voice-live/small-edits'
 
 /** A panel that works on a request for some looks; `stop` ends it early. */
@@ -254,5 +253,67 @@ describe('the voice window', () => {
     expect(panel.y).toBe(25)
     expect(resized(panel, bar, 64, screen).box).toEqual(bar)
     expect(resized({ ...panel, x: 300 }, bar, 64, screen).box).toMatchObject({ x: 300, height: 64 })
+  })
+})
+
+it('names the cells of a loaded range, as many as are shown', () => {
+  expect(previewAddresses('A1:B2')).toEqual(['A1', 'B1', 'A2', 'B2'])
+  expect(previewAddresses('A1:Z500')).toHaveLength(100)
+  expect(previewAddresses('')).toEqual([])
+})
+
+/** The service: it takes the key `good`, and closes on any other. */
+class FakeSocket extends EventTarget {
+  static last: FakeSocket
+  sent: Array<Record<string, { model?: string; text?: string }>> = []
+  constructor(private readonly url: string) {
+    super()
+    FakeSocket.last = this
+    queueMicrotask(() => this.dispatchEvent(new Event('open')))
+  }
+  send(data: string): void {
+    const message = JSON.parse(data) as FakeSocket['sent'][number]
+    this.sent.push(message)
+    if (!message.setup) return
+    const good = this.url.endsWith('key=good')
+    const answer = good
+      ? new MessageEvent('message', { data: '{"setupComplete":{}}' })
+      : Object.assign(new Event('close'), { reason: 'API key bad! not valid', code: 1007 })
+    queueMicrotask(() => this.dispatchEvent(answer))
+  }
+  close(): void {}
+}
+
+describe('the connection to the model that listens', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('tells whether a key works, without repeating it', async () => {
+    vi.stubGlobal('WebSocket', FakeSocket)
+    expect(await tryLiveModel('good', 'some-model')).toBe('')
+    expect(FakeSocket.last.sent[0]?.setup?.model).toBe('models/some-model')
+    expect(await tryLiveModel('bad!', 'some-model')).toBe('API key [key] not valid')
+  })
+
+  it('sends what was typed before it was ready', async () => {
+    vi.stubGlobal('WebSocket', FakeSocket)
+    const nothing = (): void => {}
+    await new Promise<void>((resolve) => {
+      const session = new LiveSession({
+        apiKey: 'good',
+        model: 'm',
+        system: '',
+        tools: [],
+        silenceMs: 1,
+        onReady: resolve,
+        onHeard: nothing,
+        onSaid: nothing,
+        onCall: nothing,
+        onCancelled: nothing,
+        onTurnEnd: nothing,
+        onFailed: nothing,
+      })
+      session.text('make it bold')
+    })
+    expect(FakeSocket.last.sent.at(-1)).toEqual({ realtimeInput: { text: 'make it bold' } })
   })
 })

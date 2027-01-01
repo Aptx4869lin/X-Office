@@ -5,9 +5,9 @@ import './voice-bar.css'
 
 /**
  * The looks of the voice window: a small bar that opens into a panel with the
- * record and the text box. With live voice the microphone and the edge of the
- * card show how the model that listens stands, and the words are about the one
- * that works in the chat panel; else they are what was said and how that stands.
+ * record and the text box. The microphone and the edge of the card show how the
+ * model that listens stands; the words are about the one that works in the chat
+ * panel.
  */
 
 const RESULT_MS = 4000
@@ -58,13 +58,11 @@ export function createVoiceBar(
   /** the question is in the page, until it has sunk back too */
   let askShown = false
   let askTimer = 0
-  let live = false
   let listening = false
   let ready = false
-  let words = ''
-  let stateText = ''
-  let documentTitle = ''
-  let busy = false
+  let hearingText = ''
+  /** what has to be set up first; '' when nothing has */
+  let missing = ''
   let result = ''
   let failed = false
   let says = false
@@ -215,30 +213,26 @@ export function createVoiceBar(
 
   function render(): void {
     body.dataset.open = String(shown)
-    body.dataset.live = String(live)
     body.dataset.asking = String(askShown)
     askBox.hidden = !askShown
     const working = back.state === 'working' || back.state === 'asking'
-    body.dataset.busy = String(busy || working)
+    body.dataset.busy = String(working)
     expand.title = expand.ariaLabel = open ? strings.collapse : strings.expand
     expand.ariaExpanded = String(open)
     close.title = close.ariaLabel = strings.close
-    body.dataset.front = !live
-      ? ''
-      : failed
-        ? 'failed'
-        : hears || (!listening ? 'off' : ready ? 'listening' : 'connecting')
-    first.dataset.failed = String(live && failed)
-    second.dataset.failed = String(!live && failed)
+    body.dataset.front = failed
+      ? 'failed'
+      : hears || (!listening ? 'off' : ready ? 'listening' : 'connecting')
+    first.dataset.failed = String(failed)
     first.dataset.back = second.dataset.back = ''
-    if (!live) {
-      line(first, [words || stateText], '')
-      line(second, [result || (words ? stateText : documentTitle)], result)
+    if (missing && !listening) {
+      line(first, [missing], missing)
+      line(second, [], '')
       return
     }
     // in words only for the pointer: to the eye it is the microphone that tells
     mic.title = listening
-      ? `${ready ? stateText : strings.connecting} \u00b7 ${mic.ariaLabel}`
+      ? `${ready ? hearingText : strings.connecting} \u00b7 ${mic.ariaLabel}`
       : (mic.ariaLabel ?? '')
     const state = [
       strings[back.state],
@@ -311,22 +305,19 @@ export function createVoiceBar(
       strings = voiceBarStrings(lang)
       render()
     },
-    words(text: string): void {
-      words = text
-      // what is being said now matters more than what came of the sentence before
-      if (text && live) {
-        clearResult()
-        setHears('hearing')
-      }
+    /** Something is being said: it matters more than what came of the sentence before. */
+    hearing(): void {
+      clearResult()
+      setHears('hearing')
       render()
     },
-    state(text: string, now: { busy: boolean; listening: boolean }): void {
-      stateText = text
-      ;({ busy, listening } = now)
+    state(on: boolean, text: string): void {
+      listening = on
+      hearingText = text
       render()
     },
-    live(on: boolean): void {
-      live = on
+    missing(text: string): void {
+      missing = text
       render()
     },
     front(now: boolean): void {
@@ -358,10 +349,6 @@ export function createVoiceBar(
         button.disabled = true
         button.dataset.chosen = String(chosen)
       }
-    },
-    document(title: string): void {
-      documentTitle = title
-      render()
     },
     level(value: number): void {
       body.dataset.quiet = String(value < QUIET_LEVEL)

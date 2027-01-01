@@ -1,17 +1,15 @@
-import { builtInAiEnabled } from '@genoffice/ai-provider/browser'
 import { byokStrings } from '@genoffice/i18n'
 import { useEffect, useState } from 'react'
 import { VOICE_SUMMON_SHORTCUT, type VoiceShellApi } from '../../../shared/voice-shell-api'
 import { useI18n, type TFunc } from '../locale'
 import { voiceUiStrings } from './i18n/strings-voice-ui'
 import { shortcutLabel } from '../../../shared/voice-prefs'
-import { VoiceModelsSettings } from './VoiceModelsSettings'
-import { VoiceOwnVoiceSettings } from './VoiceOwnVoiceSettings'
+import { VoiceModelSettings } from './VoiceModelSettings'
 import { VoicePrefsSettings } from './VoicePrefsSettings'
 import './shell-entry.css'
 
-// Voice, as the shell window sees it: the Settings page (the user's own voice, then voice
-// control) and, while voice control is on, a microphone button in the tab bar.
+// Voice, as the shell window sees it: the Settings page and, while
+// voice control is on, a button in the tab bar.
 
 const api = (): VoiceShellApi | undefined =>
   (window as unknown as { genofficeVoiceShell?: VoiceShellApi }).genofficeVoiceShell
@@ -34,28 +32,18 @@ function useVoiceEnabled(): [boolean, (on: boolean) => void] {
   return [enabled, (on) => void api()?.setEnabled(on).then(setEnabled)]
 }
 
-export function VoiceSettingsSection({
-  t,
-  languages,
-}: {
-  t: TFunc
-  /** the app's languages by their own names: the passage for the user's own voice is read in one */
-  languages: ReadonlyArray<{ value: string; label: string }>
-}) {
+export function VoiceSettingsSection({ t }: { t: TFunc }) {
   const [enabled, setEnabled] = useVoiceEnabled()
   const { lang } = useI18n()
   if (!api()) return null
   return (
     <>
-      {builtInAiEnabled() && <VoiceOwnVoiceSettings api={api()!} languages={languages} />}
-      <div className="set-pane-subhead set-voice-models-head">
+      <div className="set-pane-subhead set-voice-head">
         <h4 className="set-pane-subtitle">{t('setVoiceControl')}</h4>
       </div>
       <div className="set-field">
         <div className="set-field-text">
-          <div className="set-field-desc">
-            {builtInAiEnabled() ? t('setVoiceControlDesc') : byokStrings(lang).voiceDesc}
-          </div>
+          <div className="set-field-desc">{byokStrings(lang).voiceDesc}</div>
         </div>
         <button
           className="set-switch"
@@ -65,7 +53,7 @@ export function VoiceSettingsSection({
           onClick={() => setEnabled(!enabled)}
         />
       </div>
-      {enabled && <VoiceModelsSettings api={api()!} />}
+      {enabled && <VoiceModelSettings api={api()!} />}
       {enabled && <VoicePrefsSettings api={api()!} />}
     </>
   )

@@ -7,6 +7,8 @@
 const ENDPOINT =
   'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent'
 
+export const LIVE_MODEL = 'gemini-4-live'
+
 export interface LiveTool {
   name: string
   description: string
@@ -65,6 +67,7 @@ export class LiveSession {
   private handle: string | undefined
   private tries = 0
   private held: string[] = []
+  private typed: string[] = []
   private timer: NodeJS.Timeout | undefined
 
   constructor(private readonly options: LiveSessionOptions) {
@@ -79,6 +82,7 @@ export class LiveSession {
   }
 
   text(text: string): void {
+    if (!this.ready) return void this.typed.push(text)
     this.send({ realtimeInput: { text } })
   }
 
@@ -164,6 +168,7 @@ export class LiveSession {
       clearTimeout(this.timer)
       this.ready = true
       for (const data of this.held.splice(0)) this.sendAudio(data)
+      for (const text of this.typed.splice(0)) this.text(text)
       options.onReady()
     }
     const update = message.sessionResumptionUpdate
@@ -197,4 +202,29 @@ export class LiveSession {
     this.tries += 1
     this.timer = setTimeout(() => this.connect(), 500 * this.tries)
   }
+}
+
+/** Whether the service takes this key and model: '' or why not. */
+export function tryLiveModel(apiKey: string, model: string): Promise<string> {
+  return new Promise((resolve) => {
+    const nothing = (): void => {}
+    const end = (reason: string): void => {
+      session.close()
+      resolve(reason)
+    }
+    const session = new LiveSession({
+      apiKey,
+      model,
+      system: 'Say nothing.',
+      tools: [],
+      silenceMs: 500,
+      onReady: () => end(''),
+      onHeard: nothing,
+      onSaid: nothing,
+      onCall: nothing,
+      onCancelled: nothing,
+      onTurnEnd: nothing,
+      onFailed: end,
+    })
+  })
 }

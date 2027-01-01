@@ -102,18 +102,6 @@ complete notice is reproduced in LICENSE-LOBE-ICONS.txt. The marks themselves
 are trademarks of their respective owners and are used only to identify the
 vendor of a model.
 
-Silero VAD
-
-apps/shell/src/renderer/src/voice/silero-vad-v5.onnx is the Silero voice
-activity detection model, version 5.1.2, unmodified
-(src/silero_vad/data/silero_vad.onnx in that release). Voice control uses it
-to tell when somebody is speaking:
-https://github.com/snakers4/silero-vad
-
-Copyright (c) 2020-present Silero Team. The model is distributed under the
-MIT License, which permits the bundling and redistribution this application
-performs. The complete notice is reproduced in LICENSE-SILERO-VAD.txt.
-
 Office Open XML schemas
 
 tools/ooxml-validate/schemas contains the ISO/IEC 29500-4:2016 (ECMA-376

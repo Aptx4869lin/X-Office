@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSystemPrompt } from '../src/main/voice/voice-prompt'
 import {
-  NOTES_MAX,
-  editNotes,
   sanitizeVoicePrefs,
   shortcutFromKey,
   shortcutLabel,
@@ -23,25 +20,16 @@ const key = (
 
 describe('voice preferences', () => {
   it('falls back to the defaults for anything it cannot read', () => {
-    expect(sanitizeVoicePrefs(null)).toEqual({
-      shortcut: VOICE_SUMMON_SHORTCUT,
-      pace: 'normal',
-      notes: '',
-      ownVoice: true,
-    })
-    expect(sanitizeVoicePrefs({ shortcut: 'A', pace: 'fast', notes: 7 })).toEqual({
-      shortcut: VOICE_SUMMON_SHORTCUT,
-      pace: 'normal',
-      notes: '',
-      ownVoice: true,
-    })
-    expect(sanitizeVoicePrefs({ shortcut: 'Alt+Space', pace: 'slow', notes: ' a\r\nb ' })).toEqual({
+    const usual = { shortcut: VOICE_SUMMON_SHORTCUT, apiKey: '', model: '' }
+    expect(sanitizeVoicePrefs(null)).toEqual(usual)
+    expect(sanitizeVoicePrefs({ shortcut: 'A', apiKey: 7, pace: 'slow', notes: 'a' })).toEqual(
+      usual,
+    )
+    expect(sanitizeVoicePrefs({ shortcut: 'Alt+Space', apiKey: ' k ', model: 'm' })).toEqual({
       shortcut: 'Alt+Space',
-      pace: 'slow',
-      notes: 'a\nb',
-      ownVoice: true,
+      apiKey: 'k',
+      model: 'm',
     })
-    expect(sanitizeVoicePrefs({ notes: 'x'.repeat(NOTES_MAX + 50) }).notes).toHaveLength(NOTES_MAX)
   })
 
   it('takes a shortcut only when it cannot be typed by accident', () => {
@@ -71,27 +59,5 @@ describe('voice preferences', () => {
     expect(shortcutLabel('CommandOrControl+Shift+Space', false)).toBe('Ctrl+Shift+Space')
     expect(shortcutLabel('Control+Alt+V', true)).toBe('\u2303\u2325V')
     expect(shortcutLabel('Super+V', false)).toBe('Win+V')
-  })
-
-  it('adds, replaces and drops a line of the notes', () => {
-    expect(editNotes('', ' Call me   Lin ')).toBe('Call me Lin')
-    expect(editNotes('Call me Lin', 'Answer in English')).toBe('Call me Lin\nAnswer in English')
-    expect(editNotes('Call me Lin', 'Call me Lin')).toBe('Call me Lin')
-    expect(editNotes('Call me Lin\nAnswer in English', 'Call me Mei', 'Call me Lin')).toBe(
-      'Call me Mei\nAnswer in English',
-    )
-    expect(editNotes('Call me Lin\nAnswer in English', '', 'Answer in English')).toBe('Call me Lin')
-    expect(() => editNotes('Call me Lin', '', 'Call me Mei')).toThrow(/copied exactly/)
-    expect(() => editNotes('', '')).toThrow(/note is required/)
-    expect(() => editNotes('x'.repeat(NOTES_MAX - 5), 'one more line')).toThrow(/full/)
-    expect(() => editNotes('', 'x'.repeat(301))).toThrow(/Too long/)
-  })
-
-  it('puts the notes into the system prompt only when there are any', () => {
-    expect(buildSystemPrompt(null, '')).not.toContain('keep in mind')
-    const prompt = buildSystemPrompt(null, '', 'Call me Lin')
-    expect(prompt).toContain('keep in mind')
-    expect(prompt).toContain('Call me Lin')
-    expect(prompt).toContain('never stand in for the yes')
   })
 })

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' mediastream:; connect-src 'self' ws://localhost:*"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' mediastream:; connect-src 'self' ws://localhost:*"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Voice control</title>
@@ -29,24 +29,8 @@
           </button>
         </div>
         <select id="device" hidden></select>
-        <div id="hint"></div>
         <div id="log"></div>
-        <div id="confirm" role="alertdialog" aria-labelledby="confirm-text" hidden>
-          <div id="confirm-text"></div>
-          <div id="confirm-buttons">
-            <button type="button" id="confirm-no"></button>
-            <button type="button" id="confirm-yes"></button>
-          </div>
-        </div>
-        <div id="files" hidden></div>
         <form id="form">
-          <button class="icon" type="button" id="attach">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M20 11.5l-8.2 8.2a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"
-              />
-            </svg>
-          </button>
           <input id="text" type="text" autocomplete="off" placeholder=" " />
           <button class="icon" type="submit" id="send">
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">

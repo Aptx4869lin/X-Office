@@ -372,16 +372,6 @@ body[data-asking='true'] #card {
   font-size: 12px;
 }
 
-#hint {
-  padding: 0 4px;
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
-#hint:empty {
-  display: none;
-}
-
 #log {
   flex: 1;
   min-height: 0;
@@ -412,80 +402,6 @@ body[data-asking='true'] #card {
 
 .line.error {
   color: var(--danger);
-}
-
-#confirm {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--voice-soft);
-}
-
-#confirm-text {
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
-#confirm-buttons {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-#confirm-buttons button {
-  padding: 5px 14px;
-  border-radius: 14px;
-  background: var(--surface);
-}
-
-#confirm-buttons #confirm-yes {
-  background: var(--color-btn-primary);
-  color: var(--color-btn-primary-text);
-}
-
-#files {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.file {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  padding: 3px 6px 3px 8px;
-  border-radius: 8px;
-  background: var(--surface-subtle);
-  font-size: 12px;
-}
-
-.file img {
-  height: 24px;
-  max-width: 48px;
-  border-radius: 3px;
-  object-fit: cover;
-}
-
-.file span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.file button {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  color: var(--text-muted);
-  line-height: 1;
-}
-
-.file button:hover {
-  background: var(--bg-hover-strong);
 }
 
 #form {
@@ -698,8 +614,6 @@ body[data-asking='true'] #ask-options .yes:not(:disabled)::after {
   animation: arrive 260ms ease-out;
 }
 
-#confirm:not([hidden]),
-.file,
 body[data-busy='true'] #stop {
   animation: appear 200ms ease-out;
 }

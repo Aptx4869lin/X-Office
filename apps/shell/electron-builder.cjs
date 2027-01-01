@@ -236,34 +236,14 @@ function ensurePlatformHelpers() {
   }
 }
 
-// Desktop sidecar of the experimental voice control (read and operate other
-// applications). Universal on macOS so either arch package can run it. A
-// compile failure only warns: without the sidecar the voice tools for other
-// applications are simply not offered.
-const DESKTOP_SIDECAR = 'native/desktop-sidecar'
-
-function ensureDesktopSidecar() {
+// The Windows helper that Docs asks for spelling verdicts. A compile failure
+// only warns: without it the downloaded dictionaries answer alone.
+function ensureWindowsHelper() {
+  if (process.platform !== 'win32') return
   try {
-    if (process.platform === 'darwin') {
-      const out = join(__dirname, DESKTOP_SIDECAR)
-      const src = `${out}.swift`
-      const slices = ['arm64', 'x86_64'].map((arch) => {
-        const slice = `${out}.${arch}`
-        execFileSync('swiftc', ['-O', src, '-target', `${arch}-apple-macos12`, '-o', slice], {
-          stdio: 'inherit',
-        })
-        return slice
-      })
-      execFileSync('lipo', ['-create', ...slices, '-output', out], { stdio: 'inherit' })
-      for (const slice of slices) rmSync(slice, { force: true })
-    } else if (process.platform === 'win32') {
-      execFileSync(process.execPath, [join(__dirname, 'native/build-win.mjs')], {
-        stdio: 'inherit',
-      })
-    }
+    execFileSync(process.execPath, [join(__dirname, 'native/build-win.mjs')], { stdio: 'inherit' })
   } catch (err) {
-    rmSync(join(__dirname, DESKTOP_SIDECAR), { force: true })
-    console.warn(`desktop sidecar not built, voice control ships without it: ${err}`)
+    console.warn(`desktop sidecar not built, Docs spelling goes without Windows: ${err}`)
   }
 }
 
@@ -742,7 +722,6 @@ const config = {
       from: '../../packages/pdf2docx/ocr-helper/win-ocr.exe',
       to: 'ocr/win-ocr.exe',
     },
-    { from: 'native/desktop-sidecar', to: 'native/desktop-sidecar' },
     { from: 'native/desktop-sidecar.exe', to: 'native/desktop-sidecar.exe' },
     // genoffice command line: runs on the app binary with ELECTRON_RUN_AS_NODE,
     // so the RunAsNode fuse must stay enabled.
@@ -977,7 +956,7 @@ const config = {
   },
   beforePack: async (context) => {
     ensurePlatformHelpers()
-    ensureDesktopSidecar()
+    ensureWindowsHelper()
     assertExtraResourceSources()
     ensureThirdPartyNotices()
     assertModuleTreesPresent()

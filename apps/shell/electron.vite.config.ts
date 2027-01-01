@@ -36,7 +36,6 @@ export default defineConfig({
           // PDF password prompt window (see src/main/pdf-password-dialog.ts)
           'pdf-password': resolve(__dirname, 'src/renderer/pdf-password.html'),
           voice: resolve(__dirname, 'src/renderer/voice.html'),
-          'voice-overlay': resolve(__dirname, 'src/renderer/voice-overlay.html'),
           // a tab's hover card (see src/main/tab-hover-card.ts)
           'tab-card': resolve(__dirname, 'src/renderer/tab-card.html'),
         },

@@ -12,10 +12,4 @@ describe('voice control UI strings', () => {
     const dict = voiceUiStrings(lang)
     for (const key of keys) expect(placeholders(dict[key]), key).toEqual(placeholders(en[key]))
   })
-
-  it.each(LANGS)('%s points the setup hints at the pane by its own title', (lang) => {
-    const dict = voiceUiStrings(lang)
-    for (const key of ['fastNotReady', 'asrNotReady', 'ttsNotReady'] as const)
-      expect(dict[key], key).toContain(dict.title)
-  })
 })
