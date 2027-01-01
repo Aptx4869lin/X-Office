@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
-import { session, shell, WebContentsView, type Session, type WebContents } from 'electron'
+import {
+  session,
+  shell,
+  WebContentsView,
+  type BrowserWindow,
+  type Session,
+  type WebContents,
+} from 'electron'
 import { safeExternalUrl } from '@genoffice/electron-utils'
 import {
   isNotionUrl,
@@ -17,6 +24,9 @@ const PARTITION = 'persist:notion'
 
 interface Site {
   view: WebContentsView
+  /** the part of the tab's page it covers, in the window's pixels; null while it is not shown */
+  place: SiteBounds | null
+  arrange(): void
   failed: boolean
 }
 /** by the webContents id of the tab page each one lies in */
@@ -92,10 +102,13 @@ function lastUrl(file: string): string {
 /**
  * Puts Notion's own web app over part of the tab's page. It gets no preload and
  * its own storage: it cannot reach this app, its files or its sign-ins.
+ *
+ * It lies beside the tab in the window, not inside it: macOS draws a page over
+ * every view nested in its own. So it follows the tab when that moves or hides.
  */
 export function attachNotionSite(
   host: WebContentsView,
-  deps: { file: string; onTitle: (title: string) => void },
+  deps: { window: BrowserWindow; file: string; onTitle: (title: string) => void },
 ): void {
   const view = new WebContentsView({
     webPreferences: {
@@ -106,14 +119,39 @@ export function attachNotionSite(
     },
   })
   const contents = view.webContents
-  const site: Site = { view, failed: false }
   const hostContents = host.webContents
   const hostId = hostContents.id
+  const { window } = deps
+  const site: Site = {
+    view,
+    failed: false,
+    place: null,
+    arrange: () => {
+      if (window.isDestroyed() || contents.isDestroyed()) return
+      const shown = site.place !== null && host.getVisible()
+      if (shown && site.place) {
+        const tab = host.getBounds()
+        const { x, y, width, height } = site.place
+        view.setBounds({ x: tab.x + x, y: tab.y + y, width, height })
+        // tabs opened later were put above it
+        window.contentView.addChildView(view)
+      }
+      view.setVisible(shown)
+    },
+  }
   sites.set(hostId, site)
   view.setVisible(false)
-  host.addChildView(view)
+  window.contentView.addChildView(view)
+  host.on('bounds-changed', site.arrange)
+  // a view tells nobody when it is shown or hidden
+  const setHostVisible = host.setVisible.bind(host)
+  host.setVisible = (visible) => {
+    setHostVisible(visible)
+    site.arrange()
+  }
   hostContents.once('destroyed', () => {
     sites.delete(hostId)
+    if (!window.isDestroyed()) window.contentView.removeChildView(view)
     if (!contents.isDestroyed()) contents.close()
   })
 
@@ -185,8 +223,8 @@ export function placeSite(host: WebContents, bounds: SiteBounds): void {
   const [x, y, width, height] = [bounds.x, bounds.y, bounds.width, bounds.height].map((value) =>
     Math.max(0, Math.round((Number(value) || 0) * zoom)),
   ) as [number, number, number, number]
-  site.view.setBounds({ x, y, width, height })
-  site.view.setVisible(width > 0 && height > 0)
+  site.place = width > 0 && height > 0 ? { x, y, width, height } : null
+  site.arrange()
 }
 
 export function commandSite(hostId: number, command: NotionSiteCommand): void {

@@ -262,6 +262,15 @@
   line-height: 1.6;
   text-align: center;
 }
+/* the menu opens from its button toward the window's edge, which is too near here */
+.ntn-panel .ai-model-pop {
+  right: 12px;
+  left: auto !important;
+}
+[dir='rtl'] .ntn-panel .ai-model-pop {
+  right: auto;
+  left: 12px !important;
+}
 .ntn-panel .kb-ask {
   padding: 0 12px 12px;
 }

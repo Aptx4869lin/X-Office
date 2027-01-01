@@ -122,9 +122,37 @@ test('connects Notion, asks before an edit, and shows Notion beside the AI', asy
     expect(await site.evaluate(() => [innerWidth, innerHeight])).toEqual(
       [room.width, room.height].map(Math.round),
     )
+    // on screen: above every other view, in the room the tab leaves for it, and gone with the tab
+    const top = () =>
+      launched.app.evaluate(({ BrowserWindow }) => {
+        const views = BrowserWindow.getAllWindows().flatMap(({ contentView }) =>
+          contentView.children.slice(-1),
+        ) as Electron.WebContentsView[]
+        const view = views.find(({ webContents }) => webContents?.getURL().startsWith('https://'))
+        return view && { ...view.getBounds(), visible: view.getVisible() }
+      })
+    const strip = await home.evaluate(() => innerHeight)
+    const tabHeight = await tab.evaluate(() => innerHeight)
+    expect(await top()).toEqual({
+      x: Math.round(room.x),
+      y: Math.round(strip - tabHeight + room.y),
+      width: Math.round(room.width),
+      height: Math.round(room.height),
+      visible: true,
+    })
+    await home.locator('.tab-item').first().click()
+    await expect.poll(async () => (await top())?.visible).toBe(false)
+    await home.locator('.tab-item', { hasText: 'Plan' }).click()
+    await expect.poll(async () => (await top())?.visible).toBe(true)
     // Notion's page has nothing of this app in it
     expect(await site.evaluate(() => 'notionApi' in window || 'aiOffice' in window)).toBe(false)
     expect(await site.evaluate(() => navigator.userAgent)).not.toContain('Electron')
+
+    await tab.locator('.ai-model-chip').click()
+    const menu = (await tab.locator('.ai-model-pop').boundingBox())!
+    expect(menu.x).toBeGreaterThanOrEqual(room.x + room.width)
+    expect(menu.x + menu.width).toBeLessThanOrEqual(await tab.evaluate(() => innerWidth))
+    await tab.keyboard.press('Escape')
 
     await ask(tab, 'Add milk here')
     await tab.locator('.ntn-card').getByRole('button', { name: 'Allow' }).waitFor()

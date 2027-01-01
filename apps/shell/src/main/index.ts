@@ -7993,9 +7993,12 @@ installContextMenu(app, () => contextMenuLabels(currentLang()))
 registerAiIpc()
 function openNotionTab(): void {
   const manager = tabManager
-  manager?.openNotionTab(() => {
+  const window = shellWindow
+  if (!manager || !window) return
+  manager.openNotionTab(() => {
     const view = createShellPageView('notion')
     attachNotionSite(view, {
+      window,
       file: join(app.getPath('userData'), 'notion-tab.json'),
       onTitle: (title) => manager.setTabTitleFor(view.webContents.id, title),
     })
