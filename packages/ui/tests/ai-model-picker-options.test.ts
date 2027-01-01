@@ -68,6 +68,17 @@ describe('CLI vendors', () => {
       { id: 'codex', label: 'Codex CLI', models: [] },
     ])
   })
+
+  it('lists Codex while it is the one in use, with the models the CLI reports', () => {
+    const settings = { ...defaultAiSettings(), provider: 'codex' as const }
+    expect(aiModelPickerGroups(settings, false).map((g) => g.id)).toEqual(['codex'])
+    expect(aiModelPickerGroups(settings, false, ['gpt-a', 'gpt-b'])[0]!.models).toEqual([
+      'gpt-a',
+      'gpt-b',
+    ])
+    settings.providers.codex = { apiKey: '', model: 'gpt-old' }
+    expect(aiModelPickerGroups(settings, false, ['gpt-a'])[0]!.models).toEqual(['gpt-old', 'gpt-a'])
+  })
 })
 
 describe('custom endpoints', () => {

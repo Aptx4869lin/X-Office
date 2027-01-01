@@ -29,7 +29,12 @@ export interface AiModelPickerSelection {
  * applies (`activeProvider`), so picking a row never lands on a 401. A model
  * typed into the settings page that is not in the catalog is listed first.
  */
-export function aiModelPickerGroups(input: AiSettings, gskLoggedIn: boolean): AiModelPickerGroup[] {
+export function aiModelPickerGroups(
+  input: AiSettings,
+  gskLoggedIn: boolean,
+  /** what the Codex CLI itself offers; its catalog entry names no models */
+  codexModels: readonly string[] = [],
+): AiModelPickerGroup[] {
   const settings = resolveCustomEndpoints(input)
   const groups: AiModelPickerGroup[] = []
   for (const meta of AI_PROVIDERS) {
@@ -64,15 +69,16 @@ export function aiModelPickerGroups(input: AiSettings, gskLoggedIn: boolean): Ai
     const config = settings.providers?.[meta.id]
     const stored = config?.model?.trim() ?? ''
     // CLI vendors pass activeProvider unconfigured (the binary auto-discovers);
-    // list them only once the settings page holds a model or a path
+    // list them only once chosen there, or once it holds a model or a path
     const usable =
       meta.id === 'genspark'
         ? gskLoggedIn
         : meta.needsCliPath
-          ? Boolean(stored || config?.cliPath?.trim())
+          ? Boolean(stored || config?.cliPath?.trim() || input.provider === meta.id)
           : activeProvider({ ...settings, provider: meta.id }) === meta.id
     if (!usable) continue
-    const models = stored && !meta.models.includes(stored) ? [stored, ...meta.models] : meta.models
+    const known = meta.id === 'codex' && codexModels.length > 0 ? codexModels : meta.models
+    const models = stored && !known.includes(stored) ? [stored, ...known] : known
     if (models.length === 0 && !meta.needsCliPath) continue
     groups.push({ id: meta.id, label: meta.label, models })
   }

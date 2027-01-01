@@ -429,6 +429,7 @@ export function KbAskPanel({
       setSettings: (settings) => window.aiOffice.setAiSettings(settings),
       onSettingsChanged: (handler) => window.aiOffice.onAiSettingsChanged(handler),
       gskLoggedIn: () => window.aiOffice.aiGskStatus().then((s) => !!s.loggedIn),
+      codexModels: (cliPath) => window.aiOffice.getCodexModels(cliPath).then((c) => c.models),
       openModelSettings: onOpenModelSettings,
     }),
     [onOpenModelSettings],
