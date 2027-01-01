@@ -50,7 +50,8 @@ const zh = {
   undoBusy: '正在撤销…',
   undoDone: '已撤销本次改动。',
   undoPending: '已交给 Notion 恢复，页面稍后会更新。',
-  undoAsk: 'AI 改完以后，页面可能又有过编辑。继续撤销的话，那些编辑和之后加的评论也会一起退回。',
+  undoAsk: 'AI 改完以后，页面可能又有过编辑。',
+  undoLoss: '继续撤销的话，那些编辑和之后加的评论也会一起退回。',
   undoAnyway: '仍然撤销',
   undoFailed: '没有撤销成功。可以再试一次，或在 Notion 页面的“版本历史”里恢复。',
   undoPartly: '其中移动、评论或数据库设置等改动无法自动撤销。',
@@ -113,8 +114,8 @@ export const notionStrings = {
     undoBusy: 'Undoing…',
     undoDone: 'Changes undone.',
     undoPending: 'Notion is restoring the page; it will update shortly.',
-    undoAsk:
-      'The page may have been edited since the AI changed it. Undoing also removes those edits and any comments added since.',
+    undoAsk: 'The page may have been edited since the AI changed it.',
+    undoLoss: 'Undoing also removes those edits and any comments added since.',
     undoAnyway: 'Undo anyway',
     undoFailed:
       'Could not undo. Try again, or restore the page from its version history in Notion.',
@@ -170,8 +171,8 @@ export const notionStrings = {
     undoBusy: '正在復原…',
     undoDone: '已復原這次變更。',
     undoPending: '已交給 Notion 還原，頁面稍後會更新。',
-    undoAsk:
-      'AI 修改之後，頁面可能又有過編輯。繼續復原的話，那些編輯和之後加入的評論也會一併退回。',
+    undoAsk: 'AI 修改之後，頁面可能又有過編輯。',
+    undoLoss: '繼續復原的話，那些編輯和之後加入的評論也會一併退回。',
     undoAnyway: '仍要復原',
     undoFailed: '復原失敗。可以再試一次，或在 Notion 頁面的「版本歷史」中還原。',
     undoPartly: '其中移動、評論或資料庫設定等變更無法自動復原。',
@@ -229,8 +230,8 @@ export const notionStrings = {
     undoBusy: '元に戻しています…',
     undoDone: '今回の変更を元に戻しました。',
     undoPending: 'Notion がページを復元しています。まもなく反映されます。',
-    undoAsk:
-      'AI の変更後にページが編集された可能性があります。元に戻すと、その編集と以後のコメントも失われます。',
+    undoAsk: 'AI の変更後にページが編集された可能性があります。',
+    undoLoss: '元に戻すと、その編集と以後のコメントも失われます。',
     undoAnyway: 'それでも元に戻す',
     undoFailed:
       '元に戻せませんでした。もう一度試すか、Notion のバージョン履歴から復元してください。',
@@ -287,8 +288,8 @@ export const notionStrings = {
     undoBusy: '취소하는 중…',
     undoDone: '이번 변경을 취소했습니다.',
     undoPending: 'Notion이 페이지를 복원하고 있습니다. 곧 반영됩니다.',
-    undoAsk:
-      'AI가 변경한 뒤 페이지가 편집되었을 수 있습니다. 취소하면 그 편집과 이후 댓글도 사라집니다.',
+    undoAsk: 'AI가 변경한 뒤 페이지가 편집되었을 수 있습니다.',
+    undoLoss: '취소하면 그 편집과 이후 댓글도 사라집니다.',
     undoAnyway: '그래도 취소',
     undoFailed: '취소하지 못했습니다. 다시 시도하거나 Notion의 버전 기록에서 복원하세요.',
     undoPartly: '이동, 댓글, 데이터베이스 설정 변경은 자동으로 취소할 수 없습니다.',
@@ -346,8 +347,8 @@ export const notionStrings = {
     undoBusy: 'Annulation…',
     undoDone: 'Modifications annulées.',
     undoPending: 'Notion restaure la page ; elle sera bientôt à jour.',
-    undoAsk:
-      'La page a peut-être été modifiée depuis. Annuler supprimera aussi ces modifications et les commentaires ajoutés depuis.',
+    undoAsk: 'La page a peut-être été modifiée depuis.',
+    undoLoss: 'Annuler supprimera aussi ces modifications et les commentaires ajoutés depuis.',
     undoAnyway: 'Annuler quand même',
     undoFailed:
       'Annulation impossible. Réessayez ou restaurez la page depuis son historique des versions dans Notion.',
@@ -407,8 +408,8 @@ export const notionStrings = {
     undoBusy: 'Wird rückgängig gemacht…',
     undoDone: 'Änderungen rückgängig gemacht.',
     undoPending: 'Notion stellt die Seite wieder her; sie wird gleich aktualisiert.',
-    undoAsk:
-      'Die Seite wurde seit der KI-Änderung möglicherweise bearbeitet. Auch diese Bearbeitungen und spätere Kommentare gehen verloren.',
+    undoAsk: 'Die Seite wurde seit der KI-Änderung möglicherweise bearbeitet.',
+    undoLoss: 'Auch diese Bearbeitungen und spätere Kommentare gehen verloren.',
     undoAnyway: 'Trotzdem rückgängig machen',
     undoFailed:
       'Rückgängig machen fehlgeschlagen. Erneut versuchen oder die Seite in Notion über den Versionsverlauf wiederherstellen.',
@@ -468,8 +469,8 @@ export const notionStrings = {
     undoBusy: 'Deshaciendo…',
     undoDone: 'Cambios deshechos.',
     undoPending: 'Notion está restaurando la página; se actualizará en breve.',
-    undoAsk:
-      'Es posible que la página se haya editado después. Al deshacer también se perderán esas ediciones y los comentarios posteriores.',
+    undoAsk: 'Es posible que la página se haya editado después.',
+    undoLoss: 'Al deshacer también se perderán esas ediciones y los comentarios posteriores.',
     undoAnyway: 'Deshacer de todos modos',
     undoFailed:
       'No se pudo deshacer. Inténtalo de nuevo o restaura la página desde su historial de versiones en Notion.',
@@ -529,8 +530,8 @@ export const notionStrings = {
     undoBusy: 'Annullamento…',
     undoDone: 'Modifiche annullate.',
     undoPending: 'Notion sta ripristinando la pagina; si aggiornerà a breve.',
-    undoAsk:
-      'La pagina potrebbe essere stata modificata in seguito. Annullando si perdono anche quelle modifiche e i commenti successivi.',
+    undoAsk: 'La pagina potrebbe essere stata modificata in seguito.',
+    undoLoss: 'Annullando si perdono anche quelle modifiche e i commenti successivi.',
     undoAnyway: 'Annulla comunque',
     undoFailed:
       'Annullamento non riuscito. Riprova o ripristina la pagina dalla cronologia delle versioni in Notion.',
@@ -590,8 +591,8 @@ export const notionStrings = {
     undoBusy: 'Desfazendo…',
     undoDone: 'Alterações desfeitas.',
     undoPending: 'O Notion está restaurando a página; ela será atualizada em breve.',
-    undoAsk:
-      'A página pode ter sido editada depois. Desfazer também remove essas edições e os comentários posteriores.',
+    undoAsk: 'A página pode ter sido editada depois.',
+    undoLoss: 'Desfazer também remove essas edições e os comentários posteriores.',
     undoAnyway: 'Desfazer mesmo assim',
     undoFailed:
       'Não foi possível desfazer. Tente de novo ou restaure a página pelo histórico de versões no Notion.',
@@ -651,8 +652,8 @@ export const notionStrings = {
     undoBusy: 'Отмена…',
     undoDone: 'Изменения отменены.',
     undoPending: 'Notion восстанавливает страницу; скоро она обновится.',
-    undoAsk:
-      'Возможно, страницу правили после ИИ. Отмена удалит и эти правки, и добавленные позже комментарии.',
+    undoAsk: 'Возможно, страницу правили после ИИ.',
+    undoLoss: 'Отмена удалит и эти правки, и добавленные позже комментарии.',
     undoAnyway: 'Всё равно отменить',
     undoFailed:
       'Не удалось отменить. Повторите попытку или восстановите страницу из истории версий в Notion.',
@@ -711,8 +712,8 @@ export const notionStrings = {
     undoBusy: 'Cofanie…',
     undoDone: 'Zmiany cofnięte.',
     undoPending: 'Notion przywraca stronę; wkrótce się zaktualizuje.',
-    undoAsk:
-      'Strona mogła być później edytowana. Cofnięcie usunie też te zmiany i późniejsze komentarze.',
+    undoAsk: 'Strona mogła być później edytowana.',
+    undoLoss: 'Cofnięcie usunie też te zmiany i późniejsze komentarze.',
     undoAnyway: 'Cofnij mimo to',
     undoFailed:
       'Nie udało się cofnąć. Spróbuj ponownie lub przywróć stronę z historii wersji w Notion.',
@@ -771,8 +772,8 @@ export const notionStrings = {
     undoBusy: 'Vracení změn…',
     undoDone: 'Změny vráceny.',
     undoPending: 'Notion stránku obnovuje; brzy se aktualizuje.',
-    undoAsk:
-      'Stránka mohla být mezitím upravena. Vrácením přijdete i o tyto úpravy a pozdější komentáře.',
+    undoAsk: 'Stránka mohla být mezitím upravena.',
+    undoLoss: 'Vrácením přijdete i o tyto úpravy a pozdější komentáře.',
     undoAnyway: 'Přesto vrátit',
     undoFailed:
       'Změny se nepodařilo vrátit. Zkuste to znovu nebo stránku obnovte z historie verzí v Notion.',
@@ -831,8 +832,8 @@ export const notionStrings = {
     undoBusy: 'Ongedaan maken…',
     undoDone: 'Wijzigingen ongedaan gemaakt.',
     undoPending: 'Notion herstelt de pagina; die wordt zo bijgewerkt.',
-    undoAsk:
-      'De pagina is mogelijk daarna nog bewerkt. Ook die bewerkingen en latere opmerkingen gaan dan verloren.',
+    undoAsk: 'De pagina is mogelijk daarna nog bewerkt.',
+    undoLoss: 'Ook die bewerkingen en latere opmerkingen gaan dan verloren.',
     undoAnyway: 'Toch ongedaan maken',
     undoFailed:
       'Ongedaan maken is mislukt. Probeer het opnieuw of herstel de pagina via de versiegeschiedenis in Notion.',
@@ -892,8 +893,8 @@ export const notionStrings = {
     undoBusy: 'Membuat asal…',
     undoDone: 'Perubahan telah dibuat asal.',
     undoPending: 'Notion sedang memulihkan halaman; ia akan dikemas kini sebentar lagi.',
-    undoAsk:
-      'Halaman mungkin telah disunting selepas itu. Suntingan tersebut dan komen selepasnya juga akan hilang.',
+    undoAsk: 'Halaman mungkin telah disunting selepas itu.',
+    undoLoss: 'Suntingan tersebut dan komen selepasnya juga akan hilang.',
     undoAnyway: 'Buat asal juga',
     undoFailed:
       'Tidak dapat dibuat asal. Cuba lagi atau pulihkan halaman daripada sejarah versi di Notion.',
@@ -952,8 +953,8 @@ export const notionStrings = {
     undoBusy: 'Mengurungkan…',
     undoDone: 'Perubahan diurungkan.',
     undoPending: 'Notion sedang memulihkan halaman; sebentar lagi diperbarui.',
-    undoAsk:
-      'Halaman mungkin telah diedit setelahnya. Editan itu dan komentar sesudahnya juga akan hilang.',
+    undoAsk: 'Halaman mungkin telah diedit setelahnya.',
+    undoLoss: 'Editan itu dan komentar sesudahnya juga akan hilang.',
     undoAnyway: 'Tetap urungkan',
     undoFailed: 'Gagal mengurungkan. Coba lagi atau pulihkan halaman dari riwayat versi di Notion.',
     undoPartly: 'Pemindahan, komentar, dan pengaturan database tidak dapat diurungkan otomatis.',
@@ -1010,8 +1011,8 @@ export const notionStrings = {
     undoBusy: 'Đang hoàn tác…',
     undoDone: 'Đã hoàn tác.',
     undoPending: 'Notion đang khôi phục trang; trang sẽ sớm được cập nhật.',
-    undoAsk:
-      'Trang có thể đã được chỉnh sửa sau đó. Hoàn tác cũng xóa các chỉnh sửa ấy và bình luận thêm sau.',
+    undoAsk: 'Trang có thể đã được chỉnh sửa sau đó.',
+    undoLoss: 'Hoàn tác cũng xóa các chỉnh sửa ấy và bình luận thêm sau.',
     undoAnyway: 'Vẫn hoàn tác',
     undoFailed:
       'Không hoàn tác được. Hãy thử lại hoặc khôi phục trang từ lịch sử phiên bản trong Notion.',
@@ -1069,8 +1070,8 @@ export const notionStrings = {
     undoBusy: 'กำลังเลิกทำ…',
     undoDone: 'เลิกทำแล้ว',
     undoPending: 'Notion กำลังกู้คืนหน้า อีกสักครู่จะอัปเดต',
-    undoAsk:
-      'หน้านี้อาจถูกแก้ไขหลังจากนั้น หากเลิกทำ การแก้ไขและความคิดเห็นที่เพิ่มภายหลังจะหายไปด้วย',
+    undoAsk: 'หน้านี้อาจถูกแก้ไขหลังจากนั้น',
+    undoLoss: 'หากเลิกทำ การแก้ไขและความคิดเห็นที่เพิ่มภายหลังจะหายไปด้วย',
     undoAnyway: 'เลิกทำต่อไป',
     undoFailed: 'เลิกทำไม่สำเร็จ ลองอีกครั้งหรือกู้คืนหน้าจากประวัติเวอร์ชันใน Notion',
     undoPartly: 'การย้าย ความคิดเห็น และการตั้งค่าฐานข้อมูลเลิกทำอัตโนมัติไม่ได้',
@@ -1128,7 +1129,8 @@ export const notionStrings = {
     undoBusy: 'جارٍ التراجع…',
     undoDone: 'تم التراجع عن التغييرات.',
     undoPending: 'يستعيد Notion الصفحة الآن وستُحدَّث قريبًا.',
-    undoAsk: 'ربما عُدّلت الصفحة بعد ذلك. سيزيل التراجع تلك التعديلات والتعليقات اللاحقة أيضًا.',
+    undoAsk: 'ربما عُدّلت الصفحة بعد ذلك.',
+    undoLoss: 'سيزيل التراجع تلك التعديلات والتعليقات اللاحقة أيضًا.',
     undoAnyway: 'التراجع على أي حال',
     undoFailed: 'تعذّر التراجع. أعد المحاولة أو استعد الصفحة من سجل الإصدارات في Notion.',
     undoPartly: 'لا يمكن التراجع تلقائيًا عن النقل والتعليقات وإعدادات قواعد البيانات.',
@@ -1185,7 +1187,8 @@ export const notionStrings = {
     undoBusy: 'מבטל…',
     undoDone: 'השינויים בוטלו.',
     undoPending: 'Notion משחזר את הדף; הוא יתעדכן בקרוב.',
-    undoAsk: 'ייתכן שהדף נערך מאז. הביטול יסיר גם את העריכות האלה ותגובות שנוספו אחר כך.',
+    undoAsk: 'ייתכן שהדף נערך מאז.',
+    undoLoss: 'הביטול יסיר גם את העריכות האלה ותגובות שנוספו אחר כך.',
     undoAnyway: 'לבטל בכל זאת',
     undoFailed: 'הביטול נכשל. אפשר לנסות שוב או לשחזר את הדף מהיסטוריית הגרסאות ב-Notion.',
     undoPartly: 'אי אפשר לבטל אוטומטית העברות, תגובות והגדרות מסד נתונים.',
@@ -1242,8 +1245,8 @@ export const notionStrings = {
     undoBusy: 'पूर्ववत किया जा रहा है…',
     undoDone: 'बदलाव पूर्ववत किए गए।',
     undoPending: 'Notion पेज को बहाल कर रहा है; वह जल्द अपडेट होगा।',
-    undoAsk:
-      'इसके बाद पेज में संपादन हुआ हो सकता है। पूर्ववत करने पर वे संपादन और बाद की टिप्पणियाँ भी हट जाएँगी।',
+    undoAsk: 'इसके बाद पेज में संपादन हुआ हो सकता है।',
+    undoLoss: 'पूर्ववत करने पर वे संपादन और बाद की टिप्पणियाँ भी हट जाएँगी।',
     undoAnyway: 'फिर भी पूर्ववत करें',
     undoFailed: 'पूर्ववत नहीं हो सका। फिर कोशिश करें या Notion के संस्करण इतिहास से पेज बहाल करें।',
     undoPartly: 'स्थानांतरण, टिप्पणियाँ और डेटाबेस सेटिंग अपने आप पूर्ववत नहीं हो सकतीं।',
@@ -1301,8 +1304,8 @@ export const notionStrings = {
     undoBusy: 'Geri alınıyor…',
     undoDone: 'Değişiklikler geri alındı.',
     undoPending: 'Notion sayfayı geri yüklüyor; kısa süre sonra güncellenecek.',
-    undoAsk:
-      'Sayfa daha sonra düzenlenmiş olabilir. Geri alınırsa o düzenlemeler ve sonraki yorumlar da kaybolur.',
+    undoAsk: 'Sayfa daha sonra düzenlenmiş olabilir.',
+    undoLoss: 'Geri alınırsa o düzenlemeler ve sonraki yorumlar da kaybolur.',
     undoAnyway: 'Yine de geri al',
     undoFailed:
       'Geri alınamadı. Yeniden deneyin veya sayfayı Notion’daki sürüm geçmişinden geri yükleyin.',
@@ -1361,8 +1364,8 @@ export const notionStrings = {
     undoBusy: 'Visszavonás…',
     undoDone: 'Módosítások visszavonva.',
     undoPending: 'A Notion visszaállítja az oldalt; hamarosan frissül.',
-    undoAsk:
-      'Az oldalt azóta szerkeszthették. A visszavonás ezeket a szerkesztéseket és a későbbi megjegyzéseket is törli.',
+    undoAsk: 'Az oldalt azóta szerkeszthették.',
+    undoLoss: 'A visszavonás ezeket a szerkesztéseket és a későbbi megjegyzéseket is törli.',
     undoAnyway: 'Visszavonás mégis',
     undoFailed:
       'Nem sikerült visszavonni. Próbálja újra, vagy állítsa vissza az oldalt a Notion verzióelőzményeiből.',

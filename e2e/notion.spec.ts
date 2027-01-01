@@ -109,6 +109,7 @@ test('connects Notion, asks before an edit, and shows Notion beside the AI', asy
     await approval.getByRole('button', { name: "Don't change" }).click()
     await expect(home.locator('.kb-ask-assistant').last()).toContainText('Finished.')
     expect(edits()).toBe(0)
+    await expect(home.locator('.kb-ask-action')).toHaveCount(2)
     // the first answer puts the conversation in the list, and a new one leaves it there
     await expect(home.locator('.kb-ask-thread-chip')).toHaveText(/Add milk/)
     await home.locator('.kb-ask-thread-new').click()
@@ -198,6 +199,9 @@ test('connects Notion, asks before an edit, and shows Notion beside the AI', asy
     fake.state.write('Buy tea. Buy milk. My own line.')
     await undo.getByRole('button').click()
     await expect(undo).toContainText('may have been edited')
+    await expect(undo.locator('strong')).toContainText('also removes those edits')
+    // what is written here goes into the page: "save as" is for Home
+    await expect(tab.locator('.kb-ask-action')).toHaveCount(0)
     expect(now()).toContain('My own line.')
     await tab.screenshot({ path: screenshotPath('notion-undo') })
     await undo.getByRole('button', { name: 'Undo anyway' }).click()

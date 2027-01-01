@@ -244,6 +244,10 @@
   flex-basis: 100%;
   margin: 0;
 }
+.ntn-undo strong {
+  color: var(--danger);
+  font-weight: 600;
+}
 .ntn-undo .ntn-undo-failed {
   color: var(--danger);
 }

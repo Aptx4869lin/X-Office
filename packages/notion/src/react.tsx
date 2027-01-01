@@ -250,7 +250,9 @@ export function NotionUndoButton({
   if (state === 'ask')
     return (
       <div className="ntn-undo ntn-undo-ask" role="alert">
-        <p>{t('undoAsk')}</p>
+        <p>
+          {t('undoAsk')} <strong>{t('undoLoss')}</strong>
+        </p>
         <button type="button" disabled={disabled} onClick={() => void run(true)}>
           {t('undoAnyway')}
         </button>
