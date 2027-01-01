@@ -5993,9 +5993,13 @@ function registerHomeIpc(): void {
 
   ipcMain.handle(HOME_CHANNELS.deleteFiles, async (_event, paths: unknown) => {
     const targets = fileTargetSources()
-    // a missing path still passes so the ghost recent/star entry gets cleaned up
+    // a missing path still passes so the ghost recent/star entry gets cleaned up;
+    // a file outside the sidebar folders never does: it was only opened here
     const list = stringPaths(paths).filter(
-      (p) => isUserVisibleFile(p, targets) && statMaybeFile(p)?.isFile() !== false,
+      (p) =>
+        insideAnyRoot(dirname(p)) &&
+        isUserVisibleFile(p, targets) &&
+        statMaybeFile(p)?.isFile() !== false,
     )
     for (const p of list) {
       try {

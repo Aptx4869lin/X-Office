@@ -1588,6 +1588,8 @@ export function Home() {
   const root = roots[0] ?? null
   const canMove = roots.some((r) => r.usable)
   const editableAt = (path: string) => rootOf(path, roots)?.usable !== false
+  // only files kept in a sidebar folder; one opened just to read it is not ours to delete
+  const deletableAt = (path: string) => rootOf(path, roots)?.usable === true
   const [panelDrop, setPanelDrop] = useState(false)
   const [treeState] = useState(readTreeState)
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null)
@@ -2843,7 +2845,7 @@ export function Home() {
                           {t('removeFromList')}
                         </button>
                       ))}
-                    {editable && (
+                    {deletableAt(entry.path) && (
                       <button
                         role="menuitem"
                         className="danger"
@@ -3344,12 +3346,14 @@ export function Home() {
                     {t('removeFromList')}
                   </button>
                 )}
-                <button
-                  className="selection-action danger"
-                  onClick={() => deleteFiles(selectedPaths)}
-                >
-                  {t('deleteFiles')}
-                </button>
+                {selectedPaths.every(deletableAt) && (
+                  <button
+                    className="selection-action danger"
+                    onClick={() => deleteFiles(selectedPaths)}
+                  >
+                    {t('deleteFiles')}
+                  </button>
+                )}
                 <button className="selection-action" onClick={() => setSelected(new Set())}>
                   {t('cancel')}
                 </button>
