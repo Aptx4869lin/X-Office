@@ -237,12 +237,16 @@
   align-self: flex-start;
   gap: 5px;
   max-width: 100%;
-  margin: 6px 0 8px;
+  margin: 6px 0 5px 4px;
   padding: 3px 9px 3px 7px;
   border-radius: 999px;
   background: var(--bg-hover-subtle);
   color: var(--text-secondary);
   font-size: 12px;
+}
+/* close to the box it belongs to */
+.ntn-page + .kb-ask-input-wrap .ai-input-box {
+  margin-top: 0;
 }
 .ntn-page svg {
   flex: none;
@@ -364,11 +368,6 @@
   padding: 5px;
   border-radius: 5px;
   color: var(--text-tertiary);
-  opacity: 0;
-}
-.ntn-thread:hover .ntn-thread-act,
-.ntn-thread:focus-within .ntn-thread-act {
-  opacity: 1;
 }
 .ntn-thread .ntn-thread-act:hover {
   background: var(--active-bg);

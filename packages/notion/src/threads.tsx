@@ -86,7 +86,7 @@ export function NotionThreads({
       >
         <Glyph d="M12 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5V12M18.4 4.2a1.6 1.6 0 0 1 2.3 2.3L13 14.2l-3 .8.8-3z" />
       </button>
-      {open && (
+      {open && threads.length > 0 && (
         <div ref={menu} className="ntn-threads-menu" role="group" aria-label={texts.list}>
           <div className="ntn-threads-list">
             {threads.map(({ chatId, label }) => (

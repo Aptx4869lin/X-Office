@@ -182,6 +182,19 @@ test('connects Notion, asks before an edit, and shows Notion beside the AI', asy
     expect(sent.at(-1)).toContain(PAGE_ID)
     expect(sent.join()).not.toContain(fake.state.access)
 
+    // deleting asks first, and takes only the one conversation
+    await tab.locator('.ntn-threads-open').click()
+    await expect(tab.locator('.ntn-thread')).toHaveCount(2)
+    const here = tab.locator('.ntn-thread', { hasText: 'Add milk here' })
+    tab.once('dialog', (dialog) => void dialog.dismiss())
+    await here.locator('.ntn-thread-remove').click()
+    await expect(tab.locator('.ntn-thread')).toHaveCount(2)
+    tab.once('dialog', (dialog) => void dialog.accept())
+    await here.locator('.ntn-thread-remove').click()
+    await expect(tab.locator('.ntn-thread')).toHaveText(['Add milk'])
+    await expect(tab.locator('.kb-ask-assistant')).toHaveCount(0)
+    await tab.keyboard.press('Escape')
+
     await tab.locator('.ntn-ai').click()
     await expect.poll(() => site.evaluate(() => innerWidth)).toBeGreaterThan(room.width + 200)
 
