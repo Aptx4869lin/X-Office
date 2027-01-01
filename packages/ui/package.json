@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./ai-panel-prefs": "./src/ai-panel-prefs.ts",
+    "./quiet-request": "./src/quiet-request.ts",
     "./file-error": "./src/file-error.ts",
     "./save-refused-labels": "./src/strings-save-refused.ts",
     "./command-key": "./src/command-key.ts",

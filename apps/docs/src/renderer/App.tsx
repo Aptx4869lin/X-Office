@@ -1,3 +1,4 @@
+import { opensPanel } from '@genoffice/ui/quiet-request'
 import { FloatWatch } from './editor/float-watch'
 import { allSelectedRanges, multiSelectRanges } from './editor/multi-select'
 import { attachCommentUndoSync, resetCommentUndoStore } from './editor/comment-undo-sync'
@@ -2268,7 +2269,7 @@ export function App() {
       } | null
       const text = request?.text
       if (typeof text !== 'string' || !text.trim()) return
-      setShowAi(true)
+      if (opensPanel(event)) setShowAi(true)
       setAiPreset({ text, nonce: Date.now(), autoRun: true, attachments: request?.attachments })
     }
     window.addEventListener('genoffice:ask-assistant', ask)

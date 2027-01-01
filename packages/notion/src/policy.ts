@@ -70,7 +70,15 @@ export const confirmedArgs = (
 ): Record<string, unknown> => (DELETES.has(tool) ? { ...args, user_confirmed: true } : args)
 
 export type ChangeAction =
-  'create' | 'edit' | 'replace' | 'delete' | 'move' | 'duplicate' | 'database' | 'comment'
+  | 'create'
+  | 'edit'
+  | 'replace'
+  | 'delete'
+  | 'move'
+  | 'duplicate'
+  | 'newDatabase'
+  | 'database'
+  | 'comment'
 
 export interface ChangeLine {
   sign: '+' | '-' | ' '
@@ -123,6 +131,25 @@ const pageTitle = (page: Record<string, unknown>): string => {
   return typeof title === 'string' ? title : ''
 }
 
+/** The columns a `CREATE TABLE (...)` names, one a line; null when it reads otherwise. */
+function columnsOf(schema: unknown): string[] | null {
+  const body =
+    typeof schema === 'string' && /^\s*CREATE\s+TABLE\s*\(([\s\S]*)\)\s*;?\s*$/i.exec(schema)
+  if (!body) return null
+  const columns = ['']
+  let depth = 0
+  let quote = ''
+  for (const char of body[1]!) {
+    if (quote) quote = char === quote ? '' : quote
+    else if (char === '"' || char === "'") quote = char
+    else if (char === '(') depth += 1
+    else if (char === ')') depth -= 1
+    if (char === ',' && !quote && depth === 0) columns.push('')
+    else columns[columns.length - 1] += char
+  }
+  return columns.map((column) => column.trim().replace(/^"([^"]*)"\s+/, '$1: ')).filter(Boolean)
+}
+
 export function describeChange(
   tool: string,
   args: Record<string, unknown>,
@@ -153,6 +180,18 @@ export function describeChange(
         ]),
         ...block('+', content),
         ...block('+', new_str),
+        ...(Object.keys(rest).length > 0 ? block(' ', rest) : []),
+      ],
+    }
+  }
+  const columns = tool === 'notion-create-database' ? columnsOf(args.schema) : null
+  if (columns) {
+    const { schema: _schema, title, ...rest } = args
+    return {
+      action: 'newDatabase',
+      targets: typeof title === 'string' && title ? [title] : [],
+      lines: [
+        ...columns.flatMap((column) => block('+', column)),
         ...(Object.keys(rest).length > 0 ? block(' ', rest) : []),
       ],
     }

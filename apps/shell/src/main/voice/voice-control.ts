@@ -52,6 +52,7 @@ import {
   VOICE_CHANNELS,
   VOICE_SAMPLE_RATE,
   type VoiceConfirm,
+  type VoiceAskReply,
   type VoiceEvent,
   type VoiceFile,
   type VoiceFileRejection,
@@ -224,6 +225,12 @@ import {
 import { ownVoiceSampleFault, ownVoiceWav } from './voice-own-voice'
 import { chosenVoiceModels, sanitizeVoiceModels, voiceModelGaps } from '../../shared/voice-models'
 import { editNotes, sanitizeVoicePrefs } from '../../shared/voice-prefs'
+import { createLiveVoice, type LiveVoice } from '../voice-live/live-voice'
+import { text as liveLine } from '../voice-live/i18n/strings'
+import { ASK_BUTTONS_JS, askPanelJs } from '../voice-live/panel-page'
+import { notionPanel } from '../voice-live/notion-panel'
+import type { PanelPort } from '../voice-live/panel-tasks'
+import { type Box, firstPlace, resized } from '../voice-live/window-place'
 
 /**
  * Experimental voice control: a small window listens, a local recognizer
@@ -245,6 +252,8 @@ export interface VoiceControlDeps {
   tabContents: (id: string) => WebContents | undefined
   /** the tab in front, whatever its kind */
   activeTab: () => { id: string; kind: string; title: string } | null
+  /** the Notion tab when it is in front, which `activeTab` leaves out: live voice alone works there */
+  notionTab: () => { id: string; kind: string; title: string } | null
   showTab: (id: string) => void
   /** GenOffice's own home page, with every open document left as it is */
   showHome: () => void
@@ -303,6 +312,7 @@ const SETTINGS_PLACE = 'Settings \u203a Voice \u203a Voice control models'
 const LLM_TIMEOUT_MS = 60_000
 
 let deps: VoiceControlDeps | null = null
+let liveVoice: LiveVoice | null = null
 let win: BrowserWindow | null = null
 let toolCache: McpToolDefinition[] | null = null
 const guideCache = new Map<string, Promise<string>>()
@@ -3518,6 +3528,132 @@ async function stopPanel(contents: WebContents): Promise<boolean> {
   return true
 }
 
+/** The roll-back action of the newest request that has one, or the one that puts it back in. */
+async function pressRollback(contents: WebContents | undefined, back: boolean): Promise<boolean> {
+  if (!contents || contents.isDestroyed()) return false
+  return Boolean(
+    await contents
+      .executeJavaScript(
+        `(() => {
+          const buttons = [...document.querySelectorAll(${JSON.stringify(ROLLBACK_BUTTON)})]
+          const button = buttons.filter((el) => Boolean(el.querySelector('g[transform]')) === ${back}).at(-1)
+          button?.click()
+          return Boolean(button)
+        })()`,
+      )
+      .catch(() => false),
+  )
+}
+/** told from other actions in its place by its dial */
+const ROLLBACK_BUTTON = '.ai-rollback-btn:not([disabled]):has(path[d^="M3.75 12a8.25"])'
+
+const PANEL_LOOK_JS = `(() => {
+  if (!document.querySelector('.ai-composer, .ai-clarify-card')) return null
+  const errors = [...document.querySelectorAll('.ai-msg-error')]
+  const answers = [...document.querySelectorAll('.ai-msg-assistant')]
+  const words = (el) => {
+    const copy = el?.cloneNode(true)
+    copy?.querySelectorAll('.ai-msg-toolbar, button').forEach((part) => part.remove())
+    return (copy?.textContent ?? '').trim().slice(-300)
+  }
+  return {
+    busy: Boolean(document.querySelector('.ai-stop-btn')),
+    rollbacks: [...document.querySelectorAll(${JSON.stringify(ROLLBACK_BUTTON)})]
+      .filter((el) => !el.querySelector('g[transform]')).length,
+    errors: errors.length,
+    error: words(errors.at(-1)),
+    answer: words(answers.at(-1)),
+  }
+})()`
+
+/** The assistant panel of an open file, for live voice. */
+function livePanel(id: string): PanelPort | null {
+  const contents = deps!.tabContents(id)
+  if (!contents || contents.isDestroyed()) return null
+  const run = (script: string): Promise<unknown> =>
+    contents.isDestroyed()
+      ? Promise.resolve(null)
+      : contents.executeJavaScript(script).catch(() => null)
+  const gone = () => contents.isDestroyed()
+  if (deps!.notionTab()?.id === id) return notionPanel({ gone, run })
+  return {
+    gone,
+    send: async (request, attach) => {
+      const kind = (await deps!.documents()).find((tab) => tab.id === id)?.kind ?? ''
+      const attaches = ATTACH_KINDS.has(kind)
+      if (attach && !attaches) throw new Error(await notCarried(attach, id))
+      const file = attach ? await attachmentOf(attach) : null
+      if (file?.unsavedTab) {
+        const result = await callTool('open_documents', { action: 'save', target: file.unsavedTab })
+        if (toolText(result, 'savedTo') !== file.path)
+          throw new Error(`${file.name} could not be saved to its own file`)
+        file.sizeBytes = (await stat(file.path)).size
+      }
+      if (file) sharedPathGrants().grant(contents.id, [file.path])
+      const detail = attaches ? { text: request, attachments: file ? [file] : [] } : request
+      await contents.executeJavaScript(askPanelJs(detail))
+    },
+    look: () => run(PANEL_LOOK_JS) as ReturnType<PanelPort['look']>,
+    question: async () => {
+      const q = await panelQuestion(contents)
+      if (!q) return null
+      const buttons = (await run(ASK_BUTTONS_JS)) as { yes: string; no: string } | null
+      return {
+        key: `${q.progress}|${q.question}`,
+        text: describeQuestion(q),
+        approval: false,
+        title: q.question,
+        lines: q.description ? [{ sign: ' ', text: q.description }] : [],
+        options: q.options,
+        multi: q.multi,
+        yes: buttons?.yes ?? '',
+        no: buttons?.no ?? '',
+      }
+    },
+    answer: async (key, { yes, choices, other }) => {
+      const now = key ? await panelQuestion(contents) : null
+      if (key && `${now?.progress}|${now?.question}` !== key) return 'that question no longer waits'
+      return String(await run(answerQuestionJs({ choices, other, skip: !yes })))
+    },
+    skipQuestion: async () => {
+      await run(answerQuestionJs({ choices: [], other: '', skip: true }))
+    },
+    acceptPlan: async () => {
+      await run(ACCEPT_PLAN_JS)
+    },
+    pressStop: async () => {
+      await run(PRESS_STOP_JS)
+    },
+    rollBack: () => pressRollback(contents, false),
+  }
+}
+
+/** A whiteboard has no menu of its own: its buttons, told apart by the keys they show. */
+const boardHistoryJs = (command: 'undo' | 'redo'): string => `(() => {
+  const button = [...document.querySelectorAll('button[data-tip-kbd]:not([disabled])')].find((el) =>
+    /^(Shift\\+|\u21e7)?(Ctrl\\+|\u2318)(Shift\\+|\u21e7)?Z$/.test(el.dataset.tipKbd) &&
+    /Shift|\u21e7/.test(el.dataset.tipKbd) === ${command === 'redo'})
+  button?.click()
+  return Boolean(button)
+})()`
+
+/** Undo or redo of the file in front, by its own menu item. */
+async function runHistory(command: 'undo' | 'redo'): Promise<void> {
+  const tab = deps!.activeTab()
+  const contents = tab ? deps!.tabContents(tab.id) : undefined
+  const main = deps!.parentWindow()
+  const item = menuCommands().find((entry) => isHistoryItem(entry.item, command))?.item
+  const nothing = liveLine(command === 'undo' ? 'nothingToUndo' : 'nothingToRedo')
+  if (tab?.kind === 'whiteboard' && contents && !contents.isDestroyed()) {
+    if (!(await contents.executeJavaScript(boardHistoryJs(command)))) throw new Error(nothing)
+    return
+  }
+  if (!contents || contents.isDestroyed() || !main || main.isDestroyed() || !item) {
+    throw new Error(nothing)
+  }
+  item.click({ triggeredByAccelerator: false } as Electron.KeyboardEvent, main, contents)
+}
+
 function stopAssistantTool(): VoiceTool {
   return {
     name: 'stop_assistant',
@@ -4693,10 +4829,15 @@ async function onUtterance(pcm: ArrayBuffer, id: string, silentMs: number): Prom
 }
 
 async function status(): Promise<VoiceStatus> {
-  const front = deps?.activeTab() ?? (await activeDocument().catch(() => null))?.tab
+  const front =
+    deps?.activeTab() ??
+    (liveVoice?.available() ? deps?.notionTab() : null) ??
+    (await activeDocument().catch(() => null))?.tab
   const gaps = voiceModelGaps(voiceModels(), modelAccount())
+  const live = liveVoice?.available() === true
   return {
-    notReady: (['fast', 'asr', 'tts'] as const).filter((block) => gaps[block]),
+    live,
+    notReady: live ? [] : (['fast', 'asr', 'tts'] as const).filter((block) => gaps[block]),
     document: front ? { title: front.title, kind: front.kind } : null,
   }
 }
@@ -4931,9 +5072,29 @@ function registerIpc(): void {
     if (!requireEnabled()) return false
     const allowed = await systemMicAllowed()
     // asked for when the microphone is switched on: the first command is about to be said
-    if (allowed) warmUp()
+    if (allowed && !liveVoice?.available()) warmUp()
     return allowed
   })
+  ipcMain.on(VOICE_CHANNELS.liveStart, () => {
+    if (requireEnabled()) liveVoice?.start()
+  })
+  ipcMain.on(VOICE_CHANNELS.liveFrame, (_event, pcm: ArrayBuffer) => liveVoice?.frame(pcm))
+  ipcMain.on(VOICE_CHANNELS.liveStop, () => liveVoice?.stop())
+  ipcMain.handle(VOICE_CHANNELS.layout, (_event, height: unknown) => {
+    if (typeof height === 'number' && height > 0) layoutWindow(height)
+  })
+  ipcMain.on(VOICE_CHANNELS.reply, (event, key: unknown, reply: unknown) => {
+    // an answer allows a change: it comes from the voice window alone
+    if (!win || win.isDestroyed() || event.sender !== win.webContents) return
+    const { yes, choices, other } = (reply ?? {}) as Partial<VoiceAskReply>
+    if (typeof key !== 'string' || !key) return
+    liveVoice?.reply(key, {
+      yes: yes === true,
+      choices: Array.isArray(choices) ? choices.map(String) : [],
+      other: typeof other === 'string' ? other : '',
+    })
+  })
+  ipcMain.on(VOICE_CHANNELS.listening, (_event, on: unknown) => tellShellListening(on === true))
   ipcMain.on(VOICE_CHANNELS.utteranceStart, (_event, pcm: ArrayBuffer) => {
     if (requireEnabled()) onUtteranceStart(pcm)
   })
@@ -4951,6 +5112,7 @@ function registerIpc(): void {
   })
   ipcMain.on(VOICE_CHANNELS.text, (_event, text: unknown) => {
     if (typeof text !== 'string' || !text.trim()) return
+    if (liveVoice?.text(text.trim())) return
     void stoppedWhileReading(text.trim()).then((stopped) => {
       if (!stopped && requireEnabled()) accept(text.trim(), 0)
     })
@@ -4975,6 +5137,7 @@ function registerIpc(): void {
     if (typeof id === 'string') confirmer.press(id, yes === true)
   })
   ipcMain.on(VOICE_CHANNELS.stop, () => {
+    if (liveVoice?.cancel()) return
     const busy = Boolean(running || pending || waiting)
     stops += 1
     heardLast = null
@@ -5055,11 +5218,33 @@ function bindSummon(): void {
       if (!win || win.isDestroyed()) return openWindow(true)
       win.show()
       win.focus()
+      emit({ type: 'open' })
     })
   } catch {
     /* a key this system has no name for: reported as not bound */
   }
   if (bound) boundShortcut = shortcut
+}
+
+/** the bar as it stood before it grew */
+let barPlace: Box | null = null
+
+function layoutWindow(height: number): void {
+  if (!win || win.isDestroyed()) return
+  const now = win.getBounds()
+  const area = screen.getDisplayMatching(now).workArea
+  const next = resized(now, barPlace, height, area)
+  barPlace = next.bar
+  if (next.box.height !== now.height) win.setBounds(next.box)
+  // the shadow of a see-through window is not drawn again by itself
+  if (process.platform === 'darwin') win.invalidateShadow()
+}
+
+function tellShellListening(on: boolean): void {
+  const parent = deps?.parentWindow()
+  if (parent && !parent.isDestroyed()) {
+    parent.webContents.send(VOICE_SHELL_CHANNELS.listeningChanged, on)
+  }
 }
 
 function openWindow(focused = false): void {
@@ -5070,21 +5255,23 @@ function openWindow(focused = false): void {
       ? screen.getDisplayMatching(parent.getBounds())
       : screen.getPrimaryDisplay()
   ).workArea
-  const width = 340
-  const height = 440
+  const app = parent && !parent.isDestroyed() ? parent.getBounds() : area
+  // Linux may have no compositor: the corners are filled there
+  const clear = process.platform !== 'linux'
+  barPlace = firstPlace(app, area, false)
   win = new BrowserWindow({
-    width,
-    height,
-    x: area.x + area.width - width - 24,
-    y: area.y + area.height - height - 24,
+    ...firstPlace(app, area, focused),
     alwaysOnTop: true,
-    resizable: true,
+    frame: false,
+    transparent: clear,
+    acceptFirstMouse: true,
+    resizable: false,
     minimizable: false,
     maximizable: false,
     fullscreenable: false,
     show: false,
     title: 'Voice control (experimental)',
-    backgroundColor: shellWindowBackground(nativeTheme.shouldUseDarkColors),
+    ...(clear ? {} : { backgroundColor: shellWindowBackground(nativeTheme.shouldUseDarkColors) }),
     webPreferences: {
       preload: join(__dirname, '../preload/voice.js'),
       contextIsolation: true,
@@ -5102,7 +5289,9 @@ function openWindow(focused = false): void {
   tellShellWindowOpen()
   win.on('closed', () => {
     win = null
+    liveVoice?.stop()
     tellShellWindowOpen()
+    tellShellListening(false)
     composing = false
     speakingNow = false
     pending = null
@@ -5113,9 +5302,13 @@ function openWindow(focused = false): void {
     stopRunning()
   })
   if (process.env.ELECTRON_RENDERER_URL) {
-    void win.loadURL(`${process.env.ELECTRON_RENDERER_URL}/voice.html?lang=${getUiLang()}`)
+    void win.loadURL(
+      `${process.env.ELECTRON_RENDERER_URL}/voice.html?lang=${getUiLang()}&open=${focused ? 1 : 0}`,
+    )
   } else {
-    void win.loadFile(join(__dirname, '../renderer/voice.html'), { query: { lang: getUiLang() } })
+    void win.loadFile(join(__dirname, '../renderer/voice.html'), {
+      query: { lang: getUiLang(), open: focused ? '1' : '0' },
+    })
   }
 }
 
@@ -5123,6 +5316,29 @@ function openWindow(focused = false): void {
 export function installVoiceControl(runtime: VoiceControlDeps): void {
   if (deps) return
   deps = runtime
+  liveVoice = createLiveVoice({
+    settings: aiSettingsFile,
+    emit,
+    front: () => {
+      const tab = runtime.activeTab() ?? runtime.notionTab()
+      return tab && (PANEL_KINDS.has(tab.kind) || tab.kind === 'notion')
+        ? { id: tab.id, kind: tab.kind, title: tab.title }
+        : null
+    },
+    titles: async () => (await runtime.documents()).map((tab) => tab.title),
+    panel: livePanel,
+    call: callTool,
+    read: async (kind, id) =>
+      kind === 'whiteboard'
+        ? { text: await callTool('read_whiteboard', { document: id }), sheet: '' }
+        : snapshot(kind as VoiceFamily, id),
+    viewTools: () => [...viewTools(viewFront), showDocumentTool()],
+    newFile: async (kind) => {
+      await newDocumentTool().run({ kind })
+    },
+    history: runHistory,
+    reapply: (id) => pressRollback(runtime.tabContents(id), true),
+  })
   registerIpc()
   bindSummon()
   // the env switch is for scripted runs, which expect the window without a click

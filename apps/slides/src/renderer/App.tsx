@@ -1,3 +1,4 @@
+import { opensPanel } from '@genoffice/ui/quiet-request'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type {
   GroupRenderNode,
@@ -1749,11 +1750,14 @@ export function App() {
       attachments?: AttachmentMeta[],
       slideShot?: boolean,
       scope?: AiScopeQuoteData,
+      open = true,
     ) => {
-      setShowAi(() => {
-        rememberAiPanelOpen('ai-slides-show-ai', true)
-        return true
-      })
+      if (open) {
+        setShowAi(() => {
+          rememberAiPanelOpen('ai-slides-show-ai', true)
+          return true
+        })
+      }
       setAiPreset({
         text,
         nonce: Date.now(),
@@ -1776,7 +1780,15 @@ export function App() {
           ? { text: detail }
           : (detail as { text?: string; attachments?: AttachmentMeta[] } | null)
       if (request?.text?.trim()) {
-        pushAiPreset(request.text, true, undefined, request.attachments)
+        pushAiPreset(
+          request.text,
+          true,
+          undefined,
+          request.attachments,
+          undefined,
+          undefined,
+          opensPanel(event),
+        )
       }
     }
     window.addEventListener('genoffice:ask-assistant', ask)

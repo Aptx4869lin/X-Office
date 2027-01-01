@@ -1,3 +1,4 @@
+import { opensPanel } from '@genoffice/ui/quiet-request'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { handlePdfControl, type ControlRequest } from './control'
 import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react'
@@ -500,7 +501,7 @@ export default function App() {
     const ask = (event: Event): void => {
       const text = (event as CustomEvent<unknown>).detail
       if (typeof text === 'string' && text.trim()) {
-        setAiCollapsed(false)
+        if (opensPanel(event)) setAiCollapsed(false)
         setAiPreset({ text, nonce: Date.now() })
       }
     }

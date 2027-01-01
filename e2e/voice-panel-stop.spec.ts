@@ -5,7 +5,7 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { onePage } from '../apps/whiteboard/tests/one-page'
-import { launchShell, closeAndSaveVideo, waitForPageWithUrl } from './helpers'
+import { launchShell, closeAndSaveVideo, openVoicePanel, waitForPageWithUrl } from './helpers'
 
 /**
  * Voice control on a whiteboard: a shape drawn by dragging on the board, and the assistant
@@ -101,6 +101,7 @@ async function start(url: string, videoDir: string) {
 }
 
 async function say(voice: Page, text: string): Promise<void> {
+  await openVoicePanel(voice)
   await voice.locator('#text').fill(text)
   await voice.locator('#form').evaluate((form: HTMLFormElement) => form.requestSubmit())
 }
@@ -199,7 +200,7 @@ test.describe('voice control on a whiteboard', () => {
         Object.assign(window, { unblock: () => window.removeEventListener('click', block, true) })
       })
       await say(voice, 'stop')
-      await expect(voice.getByText('did not stop')).toBeVisible({ timeout: 10_000 })
+      await expect(voice.locator('#log').getByText('did not stop')).toBeVisible({ timeout: 10_000 })
       await expect(stop).toBeVisible()
       await board.evaluate(() => (window as unknown as { unblock(): void }).unblock())
       await say(voice, 'stop')

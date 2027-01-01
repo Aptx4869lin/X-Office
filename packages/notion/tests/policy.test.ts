@@ -61,6 +61,18 @@ describe('the card', () => {
     })
     expect(view.targets).toEqual(['Trip'])
     expect(view.lines.some((line) => line.text === 'Pack' && line.sign === '+')).toBe(true)
+    const database = describeChange('notion-create-database', {
+      parent: { page_id: 'x' },
+      title: 'List',
+      schema: `CREATE TABLE ("Name" TITLE, "State" STATUS('a, b':gray, 'c':blue), "Day" DATE)`,
+    })
+    expect([database.action, ...database.targets]).toEqual(['newDatabase', 'List'])
+    expect(database.lines.slice(0, 3).map(({ sign, text }) => sign + text)).toEqual([
+      '+Name: TITLE',
+      "+State: STATUS('a, b':gray, 'c':blue)",
+      '+Day: DATE',
+    ])
+    expect(database.lines.map((line) => line.text).join()).toContain('"page_id": "x"')
     const odd = describeChange('notion-create-pages', { pages: '[1]' })
     expect(odd.lines.map((line) => line.text).join()).toContain('[1]')
   })

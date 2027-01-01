@@ -20,15 +20,14 @@ import {
 } from './speech-decoder'
 import { type SpeechScorer, loadSpeechScorer } from './speech-model'
 import { createVad, toPcm16 } from './vad'
+import { createVoiceBar } from './voice-bar'
 
 const api = (window as unknown as { genofficeVoice: VoiceWindowApi }).genofficeVoice
 
 const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
 const mic = el<HTMLButtonElement>('mic')
-const stateLine = el('state')
 const docLine = el('doc')
 const hint = el('hint')
-const level = el('level')
 const log = el('log')
 const form = el<HTMLFormElement>('form')
 const textInput = el<HTMLInputElement>('text')
@@ -37,6 +36,10 @@ const filesRow = el('files')
 const attachButton = el<HTMLButtonElement>('attach')
 const confirmCard = el('confirm')
 const confirmText = el('confirm-text')
+const bar = createVoiceBar(
+  (height) => api.layout(height),
+  (key, reply) => api.reply(key, reply),
+)
 const DEVICE_KEY = 'voice.micDeviceId'
 
 type Phase = 'idle' | 'transcribing' | 'thinking'
@@ -55,13 +58,14 @@ function applyLanguage(lang: Lang): void {
   applyDocumentLang(lang)
   document.title = strings.windowTitle
   textInput.placeholder = strings.placeholder
-  el('send').textContent = strings.send
+  bar.language(lang)
+  el('send').title = el('send').ariaLabel = strings.send
   attachButton.title = attachButton.ariaLabel = strings.attach
   for (const remove of filesRow.querySelectorAll('button')) {
     remove.title = remove.ariaLabel = strings.removeFile
   }
-  el('stop').textContent = strings.stop
-  el('clear').textContent = strings.clear
+  el('stop').title = el('stop').ariaLabel = strings.stop
+  el('clear').title = el('clear').ariaLabel = strings.clear
   el('settings').title = el('settings').ariaLabel = strings.openSettings
   el('confirm-yes').textContent = strings.confirmYes
   el('confirm-no').textContent = strings.confirmNo
@@ -93,7 +97,9 @@ function confirmQuestion(ask: VoiceConfirm): string {
 function showConfirm(ask: VoiceConfirm | null): void {
   asking = ask
   confirmCard.hidden = !ask
-  if (ask) confirmText.textContent = confirmQuestion(ask)
+  if (!ask) return
+  confirmText.textContent = confirmQuestion(ask)
+  bar.open()
 }
 
 function answerConfirm(yes: boolean): void {
@@ -109,8 +115,7 @@ function renderState(): void {
   mic.dataset.speaking = String(speaking)
   mic.ariaPressed = String(listening)
   mic.title = mic.ariaLabel = listening ? strings.micTurnOff : strings.micTurnOn
-  level.dataset.speaking = String(speaking)
-  stateLine.textContent =
+  bar.state(
     phase === 'thinking'
       ? strings.thinking
       : phase === 'transcribing'
@@ -121,10 +126,18 @@ function renderState(): void {
             ? strings.hearing
             : replying()
               ? strings.replying
-              : strings.listening
+              : strings.listening,
+    { busy: phase !== 'idle' || replying(), listening },
+  )
 }
 
-function addLine(kind: 'heard' | 'reply' | 'error' | 'note', text: string): void {
+function addLine(
+  kind: 'heard' | 'reply' | 'error' | 'note',
+  text: string,
+  { back = false, says = false } = {},
+): void {
+  if (kind === 'heard') bar.words(text)
+  else if (kind !== 'note' && !back) bar.outcome(text, kind === 'error', says)
   const line = document.createElement('div')
   line.className = `line ${kind}`
   line.textContent = text
@@ -170,9 +183,16 @@ function attachFiles(files: File[]): void {
   if (files.length) void api.attach(files).then(showRejected)
 }
 
+let liveOffered = false
+/** this capture goes to the live model whole: it decides itself what is speech */
+let live = false
+
 async function refreshStatus(): Promise<void> {
   const status = await api.status()
   docLine.textContent = status.document?.title ?? strings.noDocument
+  bar.document(docLine.textContent)
+  liveOffered = status.live === true
+  bar.live(liveOffered)
   const first = status.notReady[0]
   hint.textContent = !first
     ? ''
@@ -322,7 +342,8 @@ function say(raw: string): void {
     .replace(/\(\d+ \/ \d+\)/g, '')
     .replace(/[*#`>|]|^\s*-\s/gm, '')
     .trim()
-  if (!listening || !text) return
+  // live voice never speaks: its own words would reach the open microphone
+  if (!listening || !text || live) return
   const gen = playGen
   const id = String(++spokenCount)
   const reply: SpokenReply = { parts: [], wake: () => {} }
@@ -433,6 +454,7 @@ function showPartial(text: string): void {
     partial.className = 'line heard partial'
   }
   partial.textContent = text
+  bar.words(text)
   log.append(partial)
   log.scrollTop = log.scrollHeight
 }
@@ -485,10 +507,22 @@ function onEvent(event: VoiceEvent): void {
       const text =
         event.text ||
         (event.unfinished ? strings.unfinished : event.mutated ? strings.done : strings.nothingDone)
-      addLine('reply', `${text} (${seconds(event.totalMs)})`)
+      addLine('reply', event.totalMs ? `${text} (${seconds(event.totalMs)})` : text, event)
       if (!event.quiet) say(text)
       break
     }
+    case 'front':
+      bar.front(event.ready)
+      break
+    case 'back':
+      bar.back(event)
+      break
+    case 'answered':
+      bar.answered(event.key, event.yes, event.choices)
+      break
+    case 'open':
+      bar.open()
+      break
     case 'note':
       addLine('reply', event.text)
       say(event.text)
@@ -505,7 +539,7 @@ function onEvent(event: VoiceEvent): void {
     case 'error':
       showPartial('')
       resume()
-      addLine('error', event.message)
+      addLine('error', event.message, event)
       break
   }
   renderState()
@@ -646,7 +680,9 @@ async function startListening(): Promise<void> {
   // 1024 frames at 16 kHz = 64 ms, fine-grained enough for the start/end timing
   const node = context.createScriptProcessor(1024, 2, 1)
   const vad = createVad({ sampleRate: context.sampleRate })
-  loadScorer()
+  live = liveOffered
+  if (live) api.liveStart()
+  else loadScorer()
   scorer?.reset()
   const heard = async (frame: Float32Array, processed: boolean): Promise<void> => {
     let speech: number | undefined
@@ -668,7 +704,7 @@ async function startListening(): Promise<void> {
     if (result.paused) api.utterancePause()
     if (result.resumed) api.utteranceResume()
     if (speaking && !result.speaking && !result.utterance) api.utteranceCancel()
-    level.style.width = `${Math.min(100, Math.sqrt(result.level) * 500)}%`
+    bar.level(Math.min(1, Math.sqrt(result.level) * 5))
     if (result.speaking !== speaking) {
       speaking = result.speaking
       if (speaking) hold()
@@ -687,6 +723,14 @@ async function startListening(): Promise<void> {
     const input = event.inputBuffer.getChannelData(0)
     frames++
     if (peak < SILENCE) for (const sample of input) peak = Math.max(peak, Math.abs(sample))
+    if (live) {
+      api.liveFrame(toPcm16(input))
+      let sum = 0
+      for (const sample of input) sum += sample * sample
+      const loud = Math.sqrt(sum / input.length)
+      bar.level(Math.min(1, Math.sqrt(loud) * 5))
+      return
+    }
     const audible = replying() && !held
     // without the echo-cancelled capture nothing can be heard over a reply, but a pause in one is quiet
     const deaf =
@@ -704,6 +748,7 @@ async function startListening(): Promise<void> {
   node.connect(context.destination)
   audio = { context, streams: cancelled ? [stream, cancelled] : [stream] }
   listening = true
+  api.listening(true)
   renderState()
 }
 
@@ -716,9 +761,12 @@ function stopListening(): void {
   listening = false
   // the main process is still waiting for the end of a sentence that will not come
   if (speaking) api.utteranceCancel()
+  if (live) api.liveStop()
+  live = false
   speaking = false
   recognizing.clear()
-  level.style.width = '0'
+  bar.level(0)
+  api.listening(false)
   renderState()
 }
 
@@ -796,6 +844,7 @@ el('settings').addEventListener('click', () => api.openSettings())
 el('clear').addEventListener('click', () => {
   api.clear()
   log.replaceChildren()
+  bar.words('')
 })
 
 api.onEvent(onEvent)

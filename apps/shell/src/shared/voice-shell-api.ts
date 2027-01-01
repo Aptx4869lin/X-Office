@@ -13,6 +13,7 @@ export const VOICE_SHELL_CHANNELS = {
   enabledChanged: 'voice:enabled-changed',
   getWindowOpen: 'voice:get-window-open',
   windowOpenChanged: 'voice:window-open-changed',
+  listeningChanged: 'voice:listening-changed',
   getModels: 'voice:get-models',
   setModels: 'voice:set-models',
   testModels: 'voice:test-models',
@@ -124,6 +125,8 @@ export interface VoiceShellApi {
   /** the voice window is up, so the microphone is in use */
   getWindowOpen(): Promise<boolean>
   onWindowOpenChanged(handler: (open: boolean) => void): () => void
+  /** its microphone was turned on or off */
+  onListeningChanged(handler: (on: boolean) => void): () => void
   getModels(): Promise<VoiceModelsState>
   setModels(settings: VoiceModelSettings): Promise<VoiceModelsState>
   /** one small request per block with these settings, saved or not */

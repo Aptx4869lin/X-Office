@@ -16,6 +16,7 @@ const TOOLS = [
   tool('notion-fetch', { id: { type: 'string' } }),
   tool('notion-update-page', { page_id: { type: 'string' }, command: { type: 'string' } }),
   tool('notion-create-pages', { pages: { type: 'array' } }),
+  tool('notion-create-database', { schema: { type: 'string' } }),
   tool('notion-delete-pages', { page_ids: { type: 'array' } }),
   tool('notion-restore-pages', { page_ids: { type: 'array' } }),
   tool('notion-restore-version', { page: { type: 'string' }, time: { type: 'string' } }),

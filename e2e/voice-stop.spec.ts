@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { launchShell, closeAndSaveVideo, waitForPageWithUrl } from './helpers'
+import { launchShell, closeAndSaveVideo, openVoicePanel, waitForPageWithUrl } from './helpers'
 
 /**
  * A stop in words no list has, said while a command runs. The model is a local
@@ -120,6 +120,7 @@ async function start(model: Model, videoDir: string) {
 }
 
 async function say(voice: Page, text: string): Promise<void> {
+  await openVoicePanel(voice)
   await voice.locator('#text').fill(text)
   await voice.locator('#text').press('Enter')
 }

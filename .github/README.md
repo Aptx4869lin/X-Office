@@ -15,15 +15,16 @@ missed: no hosted AI, no tracking, Notion inside, and fewer ways to lose a file.
 
 ## How it differs from GenOffice
 
-|                     | GenOffice                                     | X Office                                                                 |
-| ------------------- | --------------------------------------------- | ------------------------------------------------------------------------ |
-| **AI**              | Hosted Genspark AI with sign-in, or your keys | Only providers you set up yourself                                       |
-| **Keys**            | One per provider, plus custom endpoints       | As many as you like, several for one provider too                        |
-| **Notion**          | —                                             | Open it in a tab; the AI reads and edits pages, and asks before it edits |
-| **Files for AI**    | A list of accepted file types                 | Any file, in every AI panel                                              |
-| **Delete on Home**  | Any file in the list                          | Only files in your sidebar folders                                       |
-| **Usage analytics** | On by default in official builds              | Removed                                                                  |
-| **Downloads**       | Ready-made for macOS, Windows and Linux       | None, you [build it yourself](#build-it)                                 |
+|                     | GenOffice                                     | X Office                                                                        |
+| ------------------- | --------------------------------------------- | ------------------------------------------------------------------------------- |
+| **AI**              | Hosted Genspark AI with sign-in, or your keys | Only providers you set up yourself                                              |
+| **Keys**            | One per provider, plus custom endpoints       | As many as you like, several for one provider too                               |
+| **Notion**          | —                                             | Open it in a tab; the AI reads and edits pages, and asks before it edits        |
+| **Voice**           | One command at a time                         | With a Gemini key, it edits while you talk and hands bigger work to your own AI |
+| **Files for AI**    | A list of accepted file types                 | Any file, in every AI panel                                                     |
+| **Delete on Home**  | Any file in the list                          | Only files in your sidebar folders                                              |
+| **Usage analytics** | On by default in official builds              | Removed                                                                         |
+| **Downloads**       | Ready-made for macOS, Windows and Linux       | None, you [build it yourself](#build-it)                                        |
 
 Everything else works as in GenOffice: real `.docx`, `.xlsx` and `.pptx` files,
 edits you can review, voice control, the command line and the MCP server. The

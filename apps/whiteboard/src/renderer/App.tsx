@@ -1,3 +1,4 @@
+import { opensPanel } from '@genoffice/ui/quiet-request'
 import { flushSync } from 'react-dom'
 import { WHITEBOARD_NAME } from '../shared/name'
 import { darkPageColor } from '@genoffice/ui/dark-page-color'
@@ -820,7 +821,7 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
     const ask = (event: Event): void => {
       const text = (event as CustomEvent<unknown>).detail
       if (typeof text !== 'string' || !text.trim()) return
-      setAiOpen(true)
+      if (opensPanel(event)) setAiOpen(true)
       setAiAsked((last) => ({ text, nonce: (last?.nonce ?? 0) + 1 }))
     }
     window.addEventListener('genoffice:ask-assistant', ask)
