@@ -114,6 +114,13 @@ model cannot skip it. A tool Notion adds stays hidden until it is listed there.
 For a change here run only `npm test -w @genoffice/notion` and
 `e2e/notion.spec.ts`; both use `tests/fake-notion.mjs` in place of Notion.
 
+## Deleting from Home
+
+Home deletes only files inside a sidebar folder; any other file can just leave
+the list. The `deleteFiles` handler in the shell's main process enforces it, and
+`delete-scope.tsx` says so. Keep both after a sync; `e2e/home-delete-scope.spec.ts`
+covers it.
+
 ## Our name: X Office
 
 - `fork/brand/` renames the product while the app is built. Keep writing

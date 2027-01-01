@@ -23,6 +23,10 @@ GenOffice authors.
 - **Any file for the AI.** Every AI panel takes files of any type, chosen,
   dropped or pasted: documents, spreadsheets, old Office formats, archives, mail,
   source code.
+- **Notion inside.** Open Notion in a tab and let your AI read and edit its
+  pages. Changes wait for your confirmation and can be taken back with one click.
+- **Safer delete.** Home deletes only files kept in a sidebar folder, never one
+  you merely opened from elsewhere.
 - **No usage statistics.** The analytics code, the GitHub star prompts and the
   update check are removed.
 - **Own name and icon.** The first launch takes over the settings and documents
