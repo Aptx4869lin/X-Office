@@ -37,27 +37,18 @@ only the few tests that cover the change, plus the macOS-only ones it touches.
 For work on a branch, open a pull request into `main` of our own fork
 (`gh pr create -R Aptx4869lin/X-Office --base main`, never upstream).
 
-Two workflows run on every pull request into `main` and every push to it. Both
-are free because the repository is public; the user decided to keep it public.
+`CI` (`ci.yml`, official file, Linux) runs every check and the full test suite on
+every pull request into `main` and every push to it. It is free because the
+repository is public; the user decided to keep it public. Merge a branch only
+when it is green, unless the user says not to wait. After a push to `main`, look
+at the run later and fix what fails.
 
-- `CI` (`ci.yml`, official file, Linux): every check and the full test suite.
-- `Mac app` (`mac.yml`, ours): builds, packages and signs the macOS app, then
-  `fork/mac-smoke.cjs` opens it with one file in every editor. Check a local
-  build the same way: `node fork/mac-smoke.cjs "<path to X Office.app>"`.
+There is no Mac check on GitHub any more (the user's decision: they use the app
+on their own Mac). `mac.yml` stays as the packaging recipe and runs only when
+started by hand; do not start it unless the user asks.
 
-Merge a branch only when both are green, unless the user says not to wait. After a
-push to `main`, look at the runs later and fix what fails. To get just a Mac
-build, run `gh workflow run mac.yml -R Aptx4869lin/X-Office --ref main`. A run
-keeps the pictures of every editor and the finished app for seven days:
-
-```bash
-gh run list -R Aptx4869lin/X-Office --workflow mac.yml
-gh run download <run id> -R Aptx4869lin/X-Office -n X-Office-mac
-```
-
-That download is only for checking. The app installed on the user's Mac is always
-one we built there ourselves, so that it matches the build installed before (the
-user's decision). When the user asks to install: build the changed apps, then
+The app installed on the user's Mac is always one we built there ourselves, so
+that it matches the build installed before (the user's decision). When the user asks to install: build the changed apps, then
 `@genoffice/shell`, package it as `mac.yml` does into a folder outside the
 repository, and open it with `fork/mac-smoke.cjs`. Before replacing the installed
 app, make sure no document is open in it, and move the old app to the Trash.
