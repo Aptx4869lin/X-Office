@@ -355,9 +355,8 @@ export function AiChatPanel({
     resizer.setPointerCapture(e.pointerId)
   }
 
-  if (!isOpen) {
-    // no rail: nothing to show until the ribbon button or an AI action opens the panel
-    if (hideRail) return <></>
+  // without a rail it is only hidden: voice control reads the run's state from it
+  if (!isOpen && !hideRail) {
     return (
       <aside className="copilot collapsed">
         <button
@@ -411,6 +410,7 @@ export function AiChatPanel({
   return (
     <aside
       ref={asideRef}
+      style={isOpen ? undefined : { display: 'none' }}
       className={`copilot${dragOver ? ' ai-panel-dragover' : ''}${resizing ? ' ai-panel-resizing' : ''}`}
       dir={isRtl ? 'rtl' : undefined}
       onDragOver={(e) => {

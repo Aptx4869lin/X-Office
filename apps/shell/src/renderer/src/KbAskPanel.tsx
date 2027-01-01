@@ -835,6 +835,20 @@ export function KbAskPanel({
     }
   }
 
+  // the Notion tab takes requests from voice as the editors do
+  const askWithRef = useRef(askWith)
+  askWithRef.current = askWith
+  const inNotion = Boolean(notionPage)
+  useEffect(() => {
+    if (!inNotion) return
+    const onRequest = (event: Event): void => {
+      const { detail } = event as CustomEvent<unknown>
+      if (typeof detail === 'string') void askWithRef.current(detail.trim())
+    }
+    window.addEventListener('genoffice:ask-assistant', onRequest)
+    return () => window.removeEventListener('genoffice:ask-assistant', onRequest)
+  }, [inNotion])
+
   const fileNav = createFileNav((path, page) => onOpenPath(path, page))
 
   // the deterministic half of "keep this answer": the question becomes the

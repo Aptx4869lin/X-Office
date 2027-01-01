@@ -1,3 +1,4 @@
+import { opensPanel } from '@genoffice/ui/quiet-request'
 import type { IFunctionInfo } from '@univerjs/engine-formula'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { platformShortcuts } from '@genoffice/i18n'
@@ -784,7 +785,7 @@ export function ExcelShell({
           : (detail as { text?: string; attachments?: AttachmentMeta[] } | null)
       const text = request?.text
       if (typeof text !== 'string' || !text.trim()) return
-      setIsCopilotOpen(true)
+      if (opensPanel(event)) setIsCopilotOpen(true)
       if (request?.attachments?.length) attachRef.current(request.attachments)
       sendRef.current(text)
     }

@@ -1,3 +1,4 @@
+import { opensPanel } from '@genoffice/ui/quiet-request'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   Dropdown,
@@ -538,7 +539,7 @@ export default function App() {
     const ask = (event: Event): void => {
       const text = (event as CustomEvent<unknown>).detail
       if (typeof text === 'string' && text.trim()) {
-        setAiOpen(true)
+        if (opensPanel(event)) setAiOpen(true)
         setAiPreset({ text, nonce: Date.now() })
       }
     }

@@ -273,6 +273,12 @@ export function screenshotPath(name: string): string {
  * Checks windows that already exist before listening, so it never races the
  * view being created between launch and the first waitForEvent call.
  */
+/** The voice window starts as a bar: its text box is in the panel over it. */
+export async function openVoicePanel(voice: Page): Promise<void> {
+  const closed = voice.locator('body[data-open="false"] #expand')
+  if (await closed.count()) await closed.click()
+}
+
 export async function waitForPageWithUrl(
   app: ElectronApplication,
   urlPart: string,

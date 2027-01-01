@@ -1,0 +1,788 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+
+body {
+  --voice: var(--color-brand-secondary);
+  --voice-soft: color-mix(in srgb, var(--voice) 14%, transparent);
+
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  color: var(--text);
+  font:
+    13px/1.45 -apple-system,
+    'PingFang SC',
+    'Segoe UI',
+    sans-serif;
+  user-select: none;
+}
+
+/* not the body itself: its background would fill the whole window, corners too */
+#card {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 64px;
+  border: 1px solid var(--border-strong);
+  border-radius: 32px;
+  background: var(--surface);
+}
+
+body[data-open='true'] #card {
+  height: 100%;
+  border-radius: 22px;
+}
+
+body[data-dropping='true'] #card {
+  border-color: var(--voice);
+}
+
+[hidden],
+body[data-open='false'] #panel,
+body[data-busy='false'] #stop {
+  display: none !important;
+}
+
+svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--voice);
+  outline-offset: 1px;
+}
+
+/* the bar */
+#bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 62px;
+  padding: 0 14px 0 11px;
+  -webkit-app-region: drag;
+}
+
+#bar button {
+  -webkit-app-region: no-drag;
+}
+
+#mic {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  transition:
+    background-color 200ms,
+    color 200ms,
+    scale 120ms;
+}
+
+#mic:active,
+.icon:active {
+  scale: 0.9;
+}
+
+#mic:hover {
+  background: var(--bg-hover-strong);
+}
+
+#mic[data-on='true'] {
+  background: var(--voice-soft);
+  color: var(--voice);
+}
+
+#mic[data-on='true'] .off,
+#mic[data-on='false'] #level {
+  display: none;
+}
+
+#level {
+  display: flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 20px;
+}
+
+#level i {
+  --reach: 1;
+
+  width: 2.5px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleY(calc(0.22 + 0.78 * min(1, var(--level, 0) * var(--reach))));
+  transition: transform 90ms linear;
+}
+
+#level i:nth-child(1) {
+  --reach: 0.45;
+}
+
+#level i:nth-child(2) {
+  --reach: 1.5;
+}
+
+#level i:nth-child(4) {
+  --reach: 0.3;
+}
+
+#words {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.status span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#said span {
+  font-weight: 500;
+}
+
+#state {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+[data-back='idle'] span {
+  color: var(--text-muted);
+}
+
+[data-back='working'] span,
+[data-back='asking'] span {
+  color: var(--voice);
+  font-weight: 500;
+}
+
+#said[data-failed='true'] span,
+#state[data-failed='true'] span,
+[data-back='failed'] span {
+  color: var(--danger);
+}
+
+.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--text-muted);
+  transition:
+    background-color 150ms,
+    color 150ms,
+    scale 120ms;
+}
+
+.icon:hover {
+  background: var(--bg-hover-strong);
+  color: var(--text);
+}
+
+#expand svg {
+  transition: transform 260ms cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+body[data-open='false'] #expand svg {
+  transform: rotate(180deg);
+}
+
+/* what the assistant asks, between the two */
+body[data-asking='true'] #card {
+  border-radius: 22px;
+}
+
+#ask {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+#ask-body {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 10px;
+}
+
+#ask-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#ask-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+#ask-lines:empty {
+  display: none;
+}
+
+#ask-lines div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#ask-lines [data-sign='+']::before {
+  content: '+ ';
+  color: var(--success);
+}
+
+#ask-lines [data-sign='-'] span {
+  text-decoration: line-through;
+}
+
+#ask-lines [data-sign='-']::before {
+  content: '\2212  ';
+  color: var(--danger);
+}
+
+#ask-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+#ask-options button {
+  position: relative;
+  max-width: 100%;
+  padding: 6px 15px;
+  border-radius: 15px;
+  background: var(--surface-subtle);
+  transition:
+    background-color 150ms,
+    opacity 200ms,
+    scale 200ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+#ask-options button:hover {
+  background: var(--bg-hover-strong);
+}
+
+#ask-options button:active {
+  scale: 0.94;
+}
+
+#ask-options .yes,
+#ask-options .yes:hover,
+#ask-options .option[aria-pressed='true'] {
+  background: var(--voice);
+  color: var(--color-ai-action-text);
+}
+
+#ask-options [data-chosen='false'] {
+  opacity: 0.35;
+  scale: 0.94;
+}
+
+#ask-options [data-chosen='true'] {
+  scale: 1.08;
+}
+
+[data-answered='yes'] [data-chosen='true'] {
+  background: var(--success) !important;
+  color: var(--surface) !important;
+}
+
+/* the panel over it */
+#panel {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+#panel-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  -webkit-app-region: drag;
+}
+
+#panel-head button {
+  -webkit-app-region: no-drag;
+}
+
+#doc {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding-inline-start: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#device {
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+}
+
+#hint {
+  padding: 0 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+#hint:empty {
+  display: none;
+}
+
+#log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 4px 4px;
+  user-select: text;
+}
+
+.line {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.line.heard {
+  margin-top: 12px;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.line.partial {
+  color: var(--text-muted);
+}
+
+.line.note {
+  font-size: 12px;
+}
+
+.line.error {
+  color: var(--danger);
+}
+
+#confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--voice-soft);
+}
+
+#confirm-text {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+#confirm-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+#confirm-buttons button {
+  padding: 5px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+#confirm-buttons #confirm-yes {
+  background: var(--color-btn-primary);
+  color: var(--color-btn-primary-text);
+}
+
+#files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 6px 3px 8px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  font-size: 12px;
+}
+
+.file img {
+  height: 24px;
+  max-width: 48px;
+  border-radius: 3px;
+  object-fit: cover;
+}
+
+.file span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file button {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+.file button:hover {
+  background: var(--bg-hover-strong);
+}
+
+#form {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 19px;
+}
+
+#form:focus-within {
+  border-color: var(--voice);
+}
+
+#text {
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+
+#text::placeholder {
+  color: var(--text-muted);
+}
+
+#form:has(#text:not(:placeholder-shown)) #send {
+  background: var(--voice);
+  color: var(--color-ai-action-text);
+}
+
+/* what moves: each movement stands for something that is going on, and a bar at rest is still */
+@property --turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* the microphone: a halo as loud as the voice, and a slow wave while nobody speaks */
+#mic::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--voice-soft);
+  opacity: 0;
+  transform: scale(calc(1 + 0.34 * var(--level, 0)));
+  transition:
+    transform 110ms ease-out,
+    opacity 200ms;
+}
+
+#bar {
+  position: relative;
+  z-index: 0;
+}
+
+#mic[data-on='true']::before {
+  opacity: 1;
+}
+
+body[data-quiet='true'] #mic[data-on='true'] #level i {
+  animation: wave 1.5s ease-in-out infinite alternate;
+}
+
+#level i:nth-child(2) {
+  animation-delay: -1.1s !important;
+}
+
+#level i:nth-child(3) {
+  animation-delay: -0.6s !important;
+}
+
+#level i:nth-child(4) {
+  animation-delay: -1.9s !important;
+}
+
+body[data-front='connecting'] #mic {
+  animation: breathe 0.9s ease-in-out infinite alternate;
+}
+
+/* it thinks: a quick wave */
+body[data-front='thinking'] #mic #level i {
+  animation: wave 0.42s ease-in-out infinite alternate !important;
+}
+
+body[data-front='done'] #mic[data-on='true'] {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+body[data-front='failed'] #mic {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+/* the edge tells the same: as loud as the voice, or a light that goes round while it connects or thinks */
+#card::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--turn),
+    transparent 0 55%,
+    color-mix(in srgb, var(--voice) 35%, transparent) 75%,
+    var(--voice) 96%,
+    transparent
+  );
+  mask:
+    linear-gradient(black, black) content-box exclude,
+    linear-gradient(black, black);
+  opacity: 0;
+  transition: opacity 400ms;
+  pointer-events: none;
+}
+
+body[data-front='connecting'] #card::after,
+body[data-front='thinking'] #card::after {
+  opacity: 1;
+  animation: turn 2.4s linear infinite;
+}
+
+body[data-front='thinking'] #card::after {
+  animation-duration: 1.3s;
+}
+
+body[data-front='listening'] #card::after,
+body[data-front='hearing'] #card::after {
+  background: var(--voice);
+  opacity: calc(0.3 + 0.7 * var(--level, 0));
+  transition: opacity 120ms;
+}
+
+body[data-front='done'] #card::after {
+  background: var(--success);
+  animation: flash 1.6s ease-out;
+}
+
+body[data-front='failed'] #card::after {
+  background: var(--danger);
+  opacity: 1;
+}
+
+[data-back='working'] span {
+  background: linear-gradient(
+      100deg,
+      var(--voice) 40%,
+      color-mix(in srgb, var(--voice) 35%, var(--surface)) 50%,
+      var(--voice) 60%
+    )
+    0 0 / 250% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: shine 2.4s linear infinite;
+}
+
+[data-back='done'] span {
+  color: var(--success);
+}
+
+[data-back='asking'] span {
+  animation: breathe 0.9s ease-in-out infinite alternate;
+}
+
+/* a question waits: light goes round the edge, and the button to agree sends out rings */
+body[data-asking='true'] #card::after {
+  background: conic-gradient(
+    from var(--turn),
+    var(--voice),
+    transparent 30% 50%,
+    var(--voice) 50%,
+    transparent 80%
+  );
+  opacity: 1;
+  animation: turn 3s linear infinite;
+}
+
+body[data-asking='true'] :is(#ask-title, #ask-lines div) {
+  animation: arrive 320ms ease-out backwards;
+}
+
+body[data-asking='true'] #ask-lines div {
+  animation-delay: 80ms;
+}
+
+body[data-asking='true'] #ask-options button {
+  animation: appear 260ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  animation-delay: calc(140ms + 60ms * var(--nth, 0));
+}
+
+body[data-asking='true'] #ask-options .yes:not(:disabled)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px var(--voice);
+  animation: ring 1.8s ease-out 600ms infinite backwards;
+  pointer-events: none;
+}
+
+.line:not(.partial) {
+  animation: arrive 260ms ease-out;
+}
+
+#confirm:not([hidden]),
+.file,
+body[data-busy='true'] #stop {
+  animation: appear 200ms ease-out;
+}
+
+@keyframes wave {
+  from {
+    scale: 1 0.9;
+  }
+
+  to {
+    scale: 1 2.4;
+  }
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.35;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes turn {
+  to {
+    --turn: 360deg;
+  }
+}
+
+@keyframes flash {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 1;
+  }
+}
+
+@keyframes shine {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
+@keyframes ring {
+  from {
+    opacity: 0.6;
+    scale: 1;
+  }
+
+  70%,
+  to {
+    opacity: 0;
+    scale: 1.18 1.5;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -8385,6 +8385,8 @@ app.whenReady().then(async () => {
       const tab = tabManager?.list().find((entry) => entry.active)
       return tab && !['home', 'help', 'notion'].includes(tab.kind) ? tab : null
     },
+    notionTab: () =>
+      tabManager?.list().find((entry) => entry.active && entry.kind === 'notion') ?? null,
     showTab: (id) => tabManager?.activateTab(id),
     showHome: () => tabManager?.openHomeTab(),
     closeTabs: async (ids) => {

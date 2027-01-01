@@ -3,7 +3,13 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { PDFDocument } from 'pdf-lib'
-import { launchShell, closeAndSaveVideo, waitForPageWithUrl, type LaunchedApp } from './helpers'
+import {
+  launchShell,
+  closeAndSaveVideo,
+  openVoicePanel,
+  waitForPageWithUrl,
+  type LaunchedApp,
+} from './helpers'
 import { cellCentre } from './sheets-grid'
 
 /**
@@ -57,6 +63,7 @@ async function command(launched: LaunchedApp, voice: Page, text: string): Promis
     main?.moveTop()
     app.focus({ steal: true })
   })
+  await openVoicePanel(voice)
   await voice.locator('#text').fill(text)
   await voice.locator('#text').press('Enter')
   await expect

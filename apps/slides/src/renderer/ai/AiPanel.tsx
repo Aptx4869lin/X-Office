@@ -2155,8 +2155,8 @@ export function AiPanel({
   }
 
   // collapsed: rail only — after all hooks, so the instance and its state survive
-  if (!open) {
-    if (hideRail) return null
+  // without a rail it is only hidden: voice control reads the run's state from it
+  if (!open && !hideRail) {
     return (
       <button
         className="ai-rail"
@@ -2175,7 +2175,7 @@ export function AiPanel({
   return (
     <aside
       ref={asideRef}
-      style={{ width: '100%' }}
+      style={{ width: '100%', ...(open ? {} : { display: 'none' }) }}
       className={`ai-panel${dragOver ? ' ai-panel-dragover' : ''}${resizing ? ' ai-panel-resizing' : ''}`}
       dir={isRtl ? 'rtl' : undefined}
       onDragOver={(e) => {

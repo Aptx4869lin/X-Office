@@ -1,3 +1,4 @@
+import { opensPanel } from '@genoffice/ui/quiet-request'
 import {
   captureMarkdownSource,
   roundTripMarkdownEnabled,
@@ -1418,8 +1419,8 @@ export default function App() {
     current.view.dispatch(current.state.tr.setSelection(selection).scrollIntoView())
     current.view.focus()
   }, [])
-  const askSendNow = useCallback((text: string): void => {
-    setAiOpen(true)
+  const askSendNow = useCallback((text: string, open = true): void => {
+    if (open) setAiOpen(true)
     setAiPreset((prev) => ({ text, nonce: (prev?.nonce ?? 0) + 1 }))
   }, [])
 
@@ -1427,7 +1428,7 @@ export default function App() {
   useEffect(() => {
     const ask = (event: Event): void => {
       const text = (event as CustomEvent<unknown>).detail
-      if (typeof text === 'string' && text.trim()) askSendNow(text)
+      if (typeof text === 'string' && text.trim()) askSendNow(text, opensPanel(event))
     }
     window.addEventListener('genoffice:ask-assistant', ask)
     return () => window.removeEventListener('genoffice:ask-assistant', ask)
