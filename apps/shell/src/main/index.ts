@@ -28,6 +28,7 @@ import {
   session,
   shell,
   webContents,
+  safeStorage,
 } from 'electron'
 import type { MenuItemConstructorOptions, NativeImage, Rectangle, WebContents } from 'electron'
 import { atomicCopyFile, atomicWriteFile } from './atomic-write'
@@ -121,6 +122,7 @@ import {
   writePdfDefaultZoom,
   tileWindows,
 } from '@genoffice/electron-utils'
+import { attachNotionSite, isNotionSite, registerNotionIpc } from '@genoffice/notion/main'
 import { createMainProcessProxyDispatcher } from '@genoffice/electron-utils/main-proxy'
 import {
   readAppSettings,
@@ -432,9 +434,10 @@ import { homeCliContext, runHomeCli, type HomeCliDeps } from './home-cli'
 import { sanitizeFileBase } from './mcp/tools/document-tools'
 import { runHeadlessExport, type HeadlessExporters } from './headless-export'
 import { tabKeyAction } from './tab-keys'
+import { createSafeStorageCipher } from '../../../markdown/src/main/secret-cipher'
 import { createTabHoverCard, type TabHoverCard } from './tab-hover-card'
 import { parseCollapsedIds, tabListGroups, type TabListEntry } from './tab-list-menu'
-import { TabManager } from './tab-manager'
+import { createShellPageView, TabManager } from './tab-manager'
 import { tabMenuTemplate, type TabMenuActions, isProgramFile } from './tab-menu'
 import { runTabDocumentAction, type TabDocumentAction } from './tab-document-actions'
 import { duplicateDocumentFile } from './tab-duplicate'
@@ -4512,6 +4515,9 @@ function applyMenuFor(kind: TabKind): void {
     case 'html':
       buildHtmlMenu()
       break
+    case 'notion':
+      buildHomeMenu(false, true)
+      break
     default:
       buildHomeMenu()
   }
@@ -4629,6 +4635,7 @@ function installTabKeys(): void {
       if (!action) return
       const inShell =
         contents === shellWindow?.webContents ||
+        isNotionSite(contents) ||
         tabManager?.tabIdForWebContents(contents.id) !== undefined
       if (action === 'close') {
         // a slide show, the manual or a dialog window keeps its own Ctrl+F4
@@ -6561,6 +6568,7 @@ const TAB_MENU_ICON: Record<TabKind, keyof MenuIconSet> = {
   html: 'html',
   whiteboard: 'whiteboard',
   help: 'home',
+  notion: 'home',
 }
 
 // tab views see neither DOM events nor a focus change when the user clicks the
@@ -6946,6 +6954,7 @@ function registerTabsIpc(): void {
         click: () => void newPdfTab(),
       },
       { type: 'separator' },
+      { label: 'Notion', click: openNotionTab },
       { label: tm('menuOpen'), click: () => void openFileViaDialog() },
     ])
     menu.popup({
@@ -6969,7 +6978,7 @@ async function openFileViaDialog(): Promise<void> {
   if (!result.canceled) for (const path of result.filePaths) openDocumentPath(path)
 }
 
-function buildHomeMenu(whiteboard = false): void {
+function buildHomeMenu(whiteboard = false, closesTab = whiteboard): void {
   const labels = appMenuLabels(currentLang())
   // macOS only: the application menu is spelled out so it can carry a
   // Settings entry of our own (role:'appMenu' is a fixed template)
@@ -7028,7 +7037,7 @@ function buildHomeMenu(whiteboard = false): void {
               },
             ]
           : []),
-        whiteboard
+        closesTab
           ? {
               label: tm('menuClose'),
               accelerator: 'CmdOrCtrl+W',
@@ -7982,6 +7991,18 @@ app.on('second-instance', (_event, argv, _cwd, additionalData) => {
 installNavigationGuard(app)
 installContextMenu(app, () => contextMenuLabels(currentLang()))
 registerAiIpc()
+function openNotionTab(): void {
+  const manager = tabManager
+  manager?.openNotionTab(() => {
+    const view = createShellPageView('notion')
+    attachNotionSite(view, {
+      file: join(app.getPath('userData'), 'notion-tab.json'),
+      onTitle: (title) => manager.setTabTitleFor(view.webContents.id, title),
+    })
+    return view
+  })
+}
+
 const openHomeSettings = (section: 'aiModel' | 'skills'): void => {
   const win = shellWindow
   if (!win || win.isDestroyed()) return
@@ -8015,6 +8036,16 @@ registerIntegrationsIpc({
   recommendedSkillsDir: app.isPackaged
     ? join(process.resourcesPath, 'cli', 'skills', 'recommended')
     : join(APPS_ROOT, '..', 'skills', 'recommended'),
+})
+registerNotionIpc({
+  // unpackaged runs encrypt with another key, so they keep a file of their own
+  file: join(app.getPath('userData'), `notion-connection${app.isPackaged ? '' : '.dev'}.json`),
+  cipher: createSafeStorageCipher(() => safeStorage),
+  version: app.getVersion(),
+  openTab: openNotionTab,
+  ...(!app.isPackaged && process.env.NOTION_TEST_SERVER
+    ? { server: process.env.NOTION_TEST_SERVER }
+    : {}),
 })
 registerTabsIpc()
 registerDroppedFilesIpc()
@@ -8345,7 +8376,7 @@ app.whenReady().then(async () => {
     tabContents: (id) => tabManager?.webContentsForTab(id),
     activeTab: () => {
       const tab = tabManager?.list().find((entry) => entry.active)
-      return tab && tab.kind !== 'home' && tab.kind !== 'help' ? tab : null
+      return tab && !['home', 'help', 'notion'].includes(tab.kind) ? tab : null
     },
     showTab: (id) => tabManager?.activateTab(id),
     showHome: () => tabManager?.openHomeTab(),

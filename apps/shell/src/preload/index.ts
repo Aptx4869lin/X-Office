@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { attachmentsApi } from '@genoffice/attachments/preload'
+import { notionApi } from '@genoffice/notion/preload'
 import type { IpcRendererEvent } from 'electron'
 import {
   MEASUREMENT_UNIT_CHANNELS,
@@ -192,6 +193,9 @@ const homeApi: HomeApi = {
   },
   async skillText(name) {
     return ipcRenderer.invoke('ai:skill-text', name)
+  },
+  async openModelSettings() {
+    await ipcRenderer.invoke('ai:open-model-settings')
   },
   async openSkillsSettings() {
     await ipcRenderer.invoke('ai:open-skills-settings')
@@ -806,6 +810,7 @@ const integrationsApi: IntegrationsApi = {
   },
 }
 contextBridge.exposeInMainWorld('aiOfficeIntegrations', integrationsApi)
+contextBridge.exposeInMainWorld('notionApi', notionApi)
 
 const tabsApi: TabsApi = {
   async list() {

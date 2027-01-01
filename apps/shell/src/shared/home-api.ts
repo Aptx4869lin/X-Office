@@ -277,6 +277,8 @@ export interface HomeApi extends AttachmentsApi {
   skillText(name: string): Promise<string>
   /** open Settings › Integrations (the skills list) */
   openSkillsSettings(): Promise<void>
+  /** Settings › AI Model, from a tab other than Home */
+  openModelSettings(): Promise<void>
   /** full-text search over the corpus */
   kbSearch(query: { q: string; limit?: number }): Promise<KbSearchHit[]>
   /** one page of a corpus file's parsed text (path must be in kbList) */

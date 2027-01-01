@@ -1,3 +1,4 @@
+import { NotionMark } from '@genoffice/notion/react'
 import { FileBadge } from './file-badge'
 import { VoiceTabButton } from './voice/shell-entry'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -165,6 +166,7 @@ const KIND_ICON: Record<TabSummary['kind'], ReactElement> = {
   html: <HtmlIcon />,
   whiteboard: <FileBadge ext="whiteboard" size={18} />,
   help: <HelpIcon />,
+  notion: <NotionMark />,
 }
 
 // .tab-strip's padding, either side

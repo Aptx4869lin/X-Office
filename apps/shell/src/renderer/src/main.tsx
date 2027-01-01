@@ -50,16 +50,19 @@ void Promise.all([
   // is, and the screen plus its stylesheet are only ever wanted on the other
   // one. A static import meant Home's first paint paid for a manual nobody had
   // opened.
-  const isHelp = new URLSearchParams(location.search).get('mode') === 'help'
+  const mode = new URLSearchParams(location.search).get('mode')
   const HelpScreen = React.lazy(() =>
     import('./i18n/help/HelpScreen').then((m) => ({ default: m.HelpScreen })),
+  )
+  const NotionScreen = React.lazy(() =>
+    import('./NotionScreen').then((m) => ({ default: m.NotionScreen })),
   )
   createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <LocaleProvider initial={lang}>
-        {isHelp ? (
+        {mode === 'help' || mode === 'notion' ? (
           <React.Suspense fallback={<div className="boot" />}>
-            <HelpScreen />
+            {mode === 'help' ? <HelpScreen /> : <NotionScreen />}
           </React.Suspense>
         ) : (
           <AppFrame initialOnboardingSeen={onboardingSeen} />

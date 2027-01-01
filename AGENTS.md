@@ -103,6 +103,16 @@ a copy of their own with a list of allowed extensions. If a sync brings
 `files:pick`, `files:add` or `ATTACHMENT_EXTS` handlers back into an app, keep
 ours. `e2e/ai-attached-file.spec.ts` covers it.
 
+## Notion
+
+All of it is in `packages/notion`: the sign-in and calls to Notion's hosted MCP
+server, the tools the AI gets, the confirmation card, and the tab that shows
+notion.com. The shell only wires it in. `policy.ts` decides what runs, what asks
+first and what asks every time; the main process enforces it, so a page or the
+model cannot skip it. A tool Notion adds stays hidden until it is listed there.
+For a change here run only `npm test -w @genoffice/notion` and
+`e2e/notion.spec.ts`; both use `tests/fake-notion.mjs` in place of Notion.
+
 ## Our name: X Office
 
 - `fork/brand/` renames the product while the app is built. Keep writing

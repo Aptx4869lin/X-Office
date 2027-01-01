@@ -39,6 +39,20 @@ import { activeProvider, builtInAiEnabled } from '@genoffice/ai-provider/browser
 import { byokStrings } from '@genoffice/i18n'
 import type { ChatMessage, ChatMeta, ProjectApi } from '@genoffice/project-store'
 import { useI18n } from './locale'
+import {
+  createNotionSkill,
+  isNotionCall,
+  notionCallDetail,
+  notionCaller,
+  type NotionPage,
+} from '@genoffice/notion'
+import {
+  NotionApprovals,
+  NotionIntro,
+  notionPlaceholder,
+  notionToolLabel,
+  useNotionStatus,
+} from '@genoffice/notion/react'
 import { addGivenFiles, type AttachmentAddResult } from '@genoffice/attachments'
 import { AskAttachments } from './AskAttachments'
 import { FileBadge } from './file-badge'
@@ -188,13 +202,21 @@ export function KbAskPanel({
   onOpenPath,
   onGoToRecents,
   onOpenModelSettings,
+  notionPage,
 }: {
   onOpenPath: (path: string, page?: number) => void
   onGoToRecents: () => void
   /** Settings › AI Model, the model chip's last row */
   onOpenModelSettings: () => void
+  /** set in the Notion tab: the page open beside the panel */
+  notionPage?: () => NotionPage | null
 }): React.JSX.Element {
   const { t, lang } = useI18n()
+  const notion = window.notionApi
+  const notionStatus = useNotionStatus(notion)
+  const notionToolsRef = useRef(notionStatus?.tools ?? [])
+  notionToolsRef.current = notionStatus?.tools ?? []
+  const firstChat = notionPage ? `${CHAT_ID}-notion` : CHAT_ID
   const [messages, setMessages] = useState<AskMessage[]>([])
   const [draft, setDraft] = useState('')
   /** highlighted row in the @ mention list */
@@ -244,7 +266,7 @@ export function KbAskPanel({
   const messagesRef = useRef<AskMessage[]>([])
   messagesRef.current = messages
   /** where this panel's transcript lives, once project-store has answered */
-  const [activeChat, setActiveChat] = useState<string>(CHAT_ID)
+  const [activeChat, setActiveChat] = useState<string>(firstChat)
   const [threads, setThreads] = useState<ListedThread[]>([])
   // Home shares the shell's AI panel prefs (including reply style) with the editors.
   useEffect(() => {
@@ -256,7 +278,7 @@ export function KbAskPanel({
   }, [])
   const chatIdsRef = useRef<{ projectId: string; chatId: string } | null>(null)
   /** the thread id the CLI tools key their work directory on */
-  const activeChatRef = useRef<string>(CHAT_ID)
+  const activeChatRef = useRef<string>(firstChat)
   activeChatRef.current = activeChat
   const cliContextRef = useRef<CliContext | null>(null)
   const attachmentsRef = useRef<AttachmentInfo[]>([])
@@ -489,6 +511,15 @@ export function KbAskPanel({
         filesSkill,
         docSkill,
         cliSkill,
+        ...(notion
+          ? [
+              createNotionSkill({
+                tools: () => notionToolsRef.current,
+                page: () => notionPage?.() ?? null,
+                call: notionCaller(notion, () => activeChatRef.current),
+              }),
+            ]
+          : []),
       ]),
       events: {
         onText: (text) => patchLast({ text }),
@@ -502,12 +533,16 @@ export function KbAskPanel({
             })(),
             toolNotes: appendToolNote(last.toolNotes, {
               kind: toolNoteKind(call),
-              label: t(TOOL_NOTE_LABEL[toolNoteKind(call)]),
-              detail: toolNoteDetail(
-                call,
-                (index) => corpusRef.current[index]?.name,
-                (index) => availableAttachments()[index]?.name,
-              ),
+              label: isNotionCall(call)
+                ? notionToolLabel(lang, call)
+                : t(TOOL_NOTE_LABEL[toolNoteKind(call)]),
+              detail: isNotionCall(call)
+                ? notionCallDetail(call)
+                : toolNoteDetail(
+                    call,
+                    (index) => corpusRef.current[index]?.name,
+                    (index) => availableAttachments()[index]?.name,
+                  ),
               count: 1,
             }),
           })),
@@ -708,9 +743,16 @@ export function KbAskPanel({
     } catch {
       // keep the mount snapshot
     }
+    const notionNow = await notion?.ready().catch(() => null)
+    if (notionNow) notionToolsRef.current = notionNow.tools
     if (askSeqRef.current !== seq) return
-    // a question about an attached file needs no starred corpus
-    if (corpusRef.current.length === 0 && availableAttachments().length === 0) {
+    // a question about an attached file or Notion needs no starred corpus
+    if (
+      corpusRef.current.length === 0 &&
+      availableAttachments().length === 0 &&
+      notionToolsRef.current.length === 0 &&
+      !notionPage
+    ) {
       setMessages((prev) => [
         ...prev,
         { role: 'user', text: instruction, toolNotes: [], artifacts: [] },
@@ -808,7 +850,7 @@ export function KbAskPanel({
           {t('askDropFiles')}
         </div>
       )}
-      {corpusCount !== null && corpusCount > 0 && (
+      {!notionPage && corpusCount !== null && corpusCount > 0 && (
         <>
           <div className="kb-ask-headbar">
             <b>{t('askTitle')}</b>
@@ -885,7 +927,8 @@ export function KbAskPanel({
         </div>
       )}
       <div className="kb-ask-thread" ref={scrollRef}>
-        {messages.length === 0 && corpusCount === 0 && (
+        {messages.length === 0 && notionPage && <NotionIntro lang={lang} />}
+        {messages.length === 0 && !notionPage && corpusCount === 0 && (
           <div className="kb-ask-hero">
             <div className="kb-ask-hero-icon" aria-hidden="true">
               <IconBookOpen />
@@ -921,7 +964,7 @@ export function KbAskPanel({
             </button>
           </div>
         )}
-        {messages.length === 0 && corpusCount !== null && corpusCount > 0 && (
+        {messages.length === 0 && !notionPage && corpusCount !== null && corpusCount > 0 && (
           <p className="kb-ask-hint">{t('askIntro')}</p>
         )}
         {messages.map((m, i) => (
@@ -1048,6 +1091,7 @@ export function KbAskPanel({
             )}
           </div>
         ))}
+        {notion && <NotionApprovals lang={lang} api={notion} />}
       </div>
       {messages.length > 0 && (
         <p className="kb-ask-nosave">
@@ -1117,7 +1161,7 @@ export function KbAskPanel({
         <AiComposer
           value={draft}
           busy={busy}
-          placeholder={t('askPlaceholder')}
+          placeholder={notionPage ? notionPlaceholder(lang) : t('askPlaceholder')}
           hintIdle={t('askHintIdle')}
           hintBusy={t('askHintBusy')}
           sendLabel={t('askSend')}

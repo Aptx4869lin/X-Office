@@ -10,6 +10,8 @@ import type {
 } from 'react'
 import logoLockup from './assets/x-office-logo.svg'
 import logoMark from './assets/x-office-mark.png'
+import type { NotionApi } from '@genoffice/notion'
+import { NotionMark } from '@genoffice/notion/react'
 import { KbAskPanel } from './KbAskPanel'
 import { FileBadge } from './file-badge'
 import { placeFolderMenu } from './folder-menu-position'
@@ -49,6 +51,7 @@ declare global {
   interface Window {
     aiOffice: HomeApi
     aiOfficeIntegrations?: IntegrationsApi
+    notionApi?: NotionApi
     /** Optional: a build without the project bridge keeps the panel in memory. */
     projectApi?: ProjectApi
   }
@@ -3543,6 +3546,10 @@ export function Home() {
               />
             </svg>
             <span className="nav-label">{t('navAsk')}</span>
+          </button>
+          <button className="nav-item" onClick={() => void window.notionApi?.openTab()}>
+            <NotionMark />
+            <span className="nav-label">Notion</span>
           </button>
           {loggedIn && (
             <button
