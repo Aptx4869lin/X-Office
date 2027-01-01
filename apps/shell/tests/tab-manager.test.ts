@@ -1022,8 +1022,9 @@ describe('file path bookkeeping', () => {
     // rename case. A Record<TabKind, true> would read better, but apps/shell
     // tsconfig includes src/** only, so nothing under tests/ ever reaches the
     // typecheck CI runs.
-    const openers = Object.getOwnPropertyNames(TabManager.prototype).filter((name) =>
-      /^open[A-Z]\w*Tab$/.test(name),
+    // the Notion tab shows a website: it has no path, and is handed its view
+    const openers = Object.getOwnPropertyNames(TabManager.prototype).filter(
+      (name) => /^open[A-Z]\w*Tab$/.test(name) && name !== 'openNotionTab',
     )
     expect(openers.length).toBeGreaterThanOrEqual(7)
     const opened: string[] = []

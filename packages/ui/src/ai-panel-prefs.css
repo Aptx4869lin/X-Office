@@ -37,3 +37,19 @@ html[data-ai-panel-side='right'] .app-shell.copilot-collapsed .sheet-body {
 html[data-ai-panel-side='right'] .ai-panel-collapse svg {
   transform: scaleX(-1);
 }
+
+/* The ribbon's AI button sits on the panel's side: last in its row, not first. */
+html[data-ai-panel-side='right'] .ribbon-collapsible {
+  grid-template-columns: minmax(0, 1fr) auto;
+  /* the band comes after the card in the markup, but takes the column before it */
+  grid-auto-flow: row dense;
+}
+
+html[data-ai-panel-side='right'] .ribbon-collapsible.ribbon-collapsible > [data-ribbon-body] {
+  grid-column: 1;
+}
+
+html[data-ai-panel-side='right'] .ribbon-collapsible.ribbon-collapsible > .ribbon-ai-card {
+  grid-column: 2;
+  margin-inline: 0 8px;
+}

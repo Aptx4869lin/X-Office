@@ -29,6 +29,7 @@
     "@genoffice/electron-utils": "*",
     "@genoffice/cli": "*",
     "@genoffice/i18n": "*",
+    "@genoffice/notion": "*",
     "@genoffice/pipelines": "*",
     "@genoffice/pptx-engine": "*",
     "@genoffice/pptx-render": "*",

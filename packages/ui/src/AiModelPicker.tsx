@@ -19,6 +19,8 @@ export interface AiModelPickerBridge {
   /** fires after any renderer (this one, another tab, the shell settings page) saved ai-settings.json */
   readonly onSettingsChanged?: ((handler: () => void) => () => void) | undefined
   readonly gskLoggedIn?: (() => Promise<boolean>) | undefined
+  /** asks the Codex CLI at this path ('' finds it) for its models */
+  readonly codexModels?: ((cliPath: string) => Promise<readonly string[]>) | undefined
   /** shell: switch to Home and open Settings › AI Model */
   readonly openModelSettings?: (() => Promise<void> | void) | undefined
 }
@@ -39,6 +41,7 @@ export function AiModelPicker({
   const strings = AI_MODEL_PICKER_STRINGS[lang] ?? AI_MODEL_PICKER_STRINGS.en
   const [settings, setSettings] = useState<AiSettings | null>(null)
   const [loggedIn, setLoggedIn] = useState(false)
+  const [codexModels, setCodexModels] = useState<readonly string[]>([])
   const [open, setOpen] = useState(false)
   const [popStyle, setPopStyle] = useState<React.CSSProperties>({})
   const chipRef = useRef<HTMLButtonElement | null>(null)
@@ -75,13 +78,29 @@ export function AiModelPicker({
   })
 
   const groups = useMemo(
-    () => (settings ? aiModelPickerGroups(settings, loggedIn) : []),
-    [settings, loggedIn],
+    () => (settings ? aiModelPickerGroups(settings, loggedIn, codexModels) : []),
+    [settings, loggedIn, codexModels],
   )
   const current = settings ? aiModelPickerSelection(settings) : null
   const sameGroup = (g: { id: string; endpoint?: string | undefined }) =>
     g.id === current?.provider && (g.id !== 'custom' || g.endpoint === current?.endpoint)
   const currentUsable = groups.some(sameGroup)
+
+  // starts the CLI, so only once the menu is open and has a Codex group to fill
+  const codexPath = groups.some((g) => g.id === 'codex')
+    ? (settings?.providers?.codex?.cliPath ?? '')
+    : null
+  useEffect(() => {
+    if (!open || codexPath === null) return
+    let alive = true
+    bridge.codexModels?.(codexPath).then(
+      (models) => alive && setCodexModels(models),
+      () => {},
+    )
+    return () => {
+      alive = false
+    }
+  }, [open, codexPath, bridge])
 
   const toggle = () => {
     if (!open) {

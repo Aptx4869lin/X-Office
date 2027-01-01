@@ -353,7 +353,8 @@ export class TabManager {
    */
   async openDocuments(): Promise<OpenDocumentTab[]> {
     const tabs = this.tabs.filter(
-      (tab) => tab.kind !== 'home' && !tab.present && (tab.view || tab.dormant),
+      (tab) =>
+        tab.kind !== 'home' && tab.kind !== 'notion' && !tab.present && (tab.view || tab.dormant),
     )
     return Promise.all(
       tabs.map(async (tab) => ({
@@ -407,7 +408,7 @@ export class TabManager {
       this.activateTab(existing.id)
       return existing.id
     }
-    const view = createHelpView()
+    const view = createShellPageView('help')
     const id = `t${this.nextId++}`
     this.shellWindow.contentView.addChildView(view)
     view.setVisible(false)
@@ -418,6 +419,22 @@ export class TabManager {
       title: this.untitled('help', 'GenOffice Help'),
       lastActiveAt: Date.now(),
     })
+    this.activateTab(id)
+    return id
+  }
+
+  /** Notion beside the AI panel (packages/notion); like the manual, one tab at most */
+  openNotionTab(createView: () => WebContentsView): string {
+    const existing = this.tabs.find((t) => t.kind === 'notion')
+    if (existing) {
+      this.activateTab(existing.id)
+      return existing.id
+    }
+    const view = createView()
+    const id = `t${this.nextId++}`
+    this.shellWindow.contentView.addChildView(view)
+    view.setVisible(false)
+    this.tabs.push({ id, kind: 'notion', view, title: 'Notion', lastActiveAt: Date.now() })
     this.activateTab(id)
     return id
   }
@@ -1139,7 +1156,7 @@ export class TabManager {
    *  New Window): every document tab except a chrome-free Present tab. */
   canDetachTab(id: string): boolean {
     const tab = this.tabs.find((t) => t.id === id)
-    return !!tab?.view && !tab.present && !this.closingIds.has(id)
+    return !!tab?.view && !tab.present && tab.kind !== 'notion' && !this.closingIds.has(id)
   }
 
   /**
@@ -1311,10 +1328,10 @@ export function canonicalPath(path: string | undefined): string | undefined {
   }
 }
 
-/** The manual shares the shell's renderer bundle and preload: the view is just
-    the shell renderer at ?mode=help. Dev serves it from the dev server, the
+/** The manual and the Notion tab share the shell's renderer bundle and preload: the
+    view is just the shell renderer at ?mode=. Dev serves it from the dev server, the
     packaged app from the `help` scheme root registered in shell main. */
-function createHelpView(): WebContentsView {
+export function createShellPageView(mode: 'help' | 'notion'): WebContentsView {
   const view = new WebContentsView({
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -1330,8 +1347,6 @@ function createHelpView(): WebContentsView {
     if (target) void shell.openExternal(target)
     return { action: 'deny' }
   })
-  void view.webContents.loadURL(
-    rendererUrl(process.env.ELECTRON_RENDERER_URL, 'help', { mode: 'help' }),
-  )
+  void view.webContents.loadURL(rendererUrl(process.env.ELECTRON_RENDERER_URL, 'help', { mode }))
   return view
 }

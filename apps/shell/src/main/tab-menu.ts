@@ -89,7 +89,7 @@ export function tabMenuTemplate(input: TabMenuInput): MenuItemConstructorOptions
   const others = tabs.filter((other) => other.id !== tab.id && closable(other))
   const right = tabs.slice(index + 1).filter(closable)
   const everything = tabs.filter(closable)
-  const document = input.canDetach && tab.kind !== 'home' && tab.kind !== 'help'
+  const document = input.canDetach && !['home', 'help', 'notion'].includes(tab.kind)
 
   const template: MenuItemConstructorOptions[] = [
     // where the file is, at a glance (the menu is the place people look when they ask "which one is this?")
@@ -162,7 +162,7 @@ export function tabMenuTemplate(input: TabMenuInput): MenuItemConstructorOptions
     {
       id: 'pin',
       label: tm(tab.pinned ? 'menuTabUnpin' : 'menuTabPin'),
-      enabled: tab.kind !== 'help',
+      enabled: tab.kind !== 'help' && tab.kind !== 'notion',
       click: () => actions.pin(tab.id, !tab.pinned),
     },
     {

@@ -39,6 +39,23 @@ import { activeProvider, builtInAiEnabled } from '@genoffice/ai-provider/browser
 import { byokStrings } from '@genoffice/i18n'
 import type { ChatMessage, ChatMeta, ProjectApi } from '@genoffice/project-store'
 import { useI18n } from './locale'
+import {
+  createNotionSkill,
+  isNotionCall,
+  notionCallDetail,
+  notionCaller,
+  type NotionPage,
+} from '@genoffice/notion'
+import {
+  NotionApprovals,
+  NotionIntro,
+  NotionPageChip,
+  notionPlaceholder,
+  NotionThreads,
+  notionToolLabel,
+  NotionUndoButton,
+  useNotionStatus,
+} from '@genoffice/notion/react'
 import { addGivenFiles, type AttachmentAddResult } from '@genoffice/attachments'
 import { AskAttachments } from './AskAttachments'
 import { FileBadge } from './file-badge'
@@ -96,6 +113,8 @@ interface AskMessage {
   attachments?: AttachmentInfo[]
   /** the "save as" buttons' outcome for this answer */
   saved?: { path: string; name: string } | { error: string } | 'saving'
+  /** what this answer changed in Notion, for its undo button */
+  notionChanges?: string[]
 }
 
 /**
@@ -188,13 +207,21 @@ export function KbAskPanel({
   onOpenPath,
   onGoToRecents,
   onOpenModelSettings,
+  notionPage,
 }: {
   onOpenPath: (path: string, page?: number) => void
   onGoToRecents: () => void
   /** Settings › AI Model, the model chip's last row */
   onOpenModelSettings: () => void
+  /** set in the Notion tab: the page open beside the panel */
+  notionPage?: () => NotionPage | null
 }): React.JSX.Element {
   const { t, lang } = useI18n()
+  const notion = window.notionApi
+  const notionStatus = useNotionStatus(notion)
+  const notionToolsRef = useRef(notionStatus?.tools ?? [])
+  notionToolsRef.current = notionStatus?.tools ?? []
+  const firstChat = notionPage ? `${CHAT_ID}-notion` : CHAT_ID
   const [messages, setMessages] = useState<AskMessage[]>([])
   const [draft, setDraft] = useState('')
   /** highlighted row in the @ mention list */
@@ -244,7 +271,7 @@ export function KbAskPanel({
   const messagesRef = useRef<AskMessage[]>([])
   messagesRef.current = messages
   /** where this panel's transcript lives, once project-store has answered */
-  const [activeChat, setActiveChat] = useState<string>(CHAT_ID)
+  const [activeChat, setActiveChat] = useState<string>(firstChat)
   const [threads, setThreads] = useState<ListedThread[]>([])
   // Home shares the shell's AI panel prefs (including reply style) with the editors.
   useEffect(() => {
@@ -256,8 +283,12 @@ export function KbAskPanel({
   }, [])
   const chatIdsRef = useRef<{ projectId: string; chatId: string } | null>(null)
   /** the thread id the CLI tools key their work directory on */
-  const activeChatRef = useRef<string>(CHAT_ID)
+  const activeChatRef = useRef<string>(firstChat)
   activeChatRef.current = activeChat
+  /** conversations with Notion changes the user took back */
+  const notionUndoneRef = useRef(new Set<string>())
+  /** Notion changes of answers left behind, by conversation and text: the store keeps only text */
+  const notionChangesRef = useRef(new Map<string, string[]>())
   const cliContextRef = useRef<CliContext | null>(null)
   const attachmentsRef = useRef<AttachmentInfo[]>([])
   attachmentsRef.current = attachments
@@ -273,13 +304,18 @@ export function KbAskPanel({
   /** turns asked before the ids came back, written once they do */
   const pendingRef = useRef<Array<{ role: 'user' | 'assistant'; text: string }>>([])
 
+  const [answersStored, setAnswersStored] = useState(0)
+
   const persist = (entry: { role: 'user' | 'assistant'; text: string }): void => {
     const ids = chatIdsRef.current
     if (!ids) {
       pendingRef.current.push(entry)
       return
     }
-    void window.projectApi?.appendChat({ ...ids, ...entry }).catch(() => undefined)
+    void window.projectApi
+      ?.appendChat({ ...ids, ...entry })
+      .then(() => entry.role === 'assistant' && setAnswersStored((count) => count + 1))
+      .catch(() => undefined)
   }
 
   useEffect(() => {
@@ -291,7 +327,11 @@ export function KbAskPanel({
     if (!api) return
     let current = true
     // a question asked while the thread was loading stays on screen, below it
-    const show = (restored: AskMessage[]): void => {
+    const show = (stored: AskMessage[]): void => {
+      const restored = stored.map((m) => {
+        const notionChanges = notionChangesRef.current.get(`${activeChat}\n${m.text}`)
+        return m.role === 'assistant' && notionChanges ? { ...m, notionChanges } : m
+      })
       setMessages((prev) => [...restored, ...prev])
       messagesRef.current = [...restored, ...messagesRef.current]
       loopRef.current?.restore(restored.map((m) => ({ role: m.role, text: m.text })))
@@ -334,9 +374,16 @@ export function KbAskPanel({
     }
   }
 
+  // a thread is stored with its first answer: list it then, with "+" beside it
+  useEffect(() => {
+    if (answersStored > 0 && window.projectApi) void refreshThreads(window.projectApi)
+  }, [answersStored])
+
   // The model's history and the stored ids belong to the thread being left;
   // a question typed before the next claim resolves queues in pendingRef.
   const leaveThread = (): void => {
+    for (const { text, notionChanges } of messagesRef.current)
+      if (notionChanges) notionChangesRef.current.set(`${activeChat}\n${text}`, notionChanges)
     loopRef.current?.reset()
     chatIdsRef.current = null
     pendingRef.current = []
@@ -407,6 +454,7 @@ export function KbAskPanel({
       setSettings: (settings) => window.aiOffice.setAiSettings(settings),
       onSettingsChanged: (handler) => window.aiOffice.onAiSettingsChanged(handler),
       gskLoggedIn: () => window.aiOffice.aiGskStatus().then((s) => !!s.loggedIn),
+      codexModels: (cliPath) => window.aiOffice.getCodexModels(cliPath).then((c) => c.models),
       openModelSettings: onOpenModelSettings,
     }),
     [onOpenModelSettings],
@@ -489,6 +537,16 @@ export function KbAskPanel({
         filesSkill,
         docSkill,
         cliSkill,
+        ...(notion
+          ? [
+              createNotionSkill({
+                tools: () => notionToolsRef.current,
+                page: () => notionPage?.() ?? null,
+                undone: () => notionUndoneRef.current.has(activeChatRef.current),
+                call: notionCaller(notion, () => activeChatRef.current, noteNotionChange),
+              }),
+            ]
+          : []),
       ]),
       events: {
         onText: (text) => patchLast({ text }),
@@ -502,12 +560,16 @@ export function KbAskPanel({
             })(),
             toolNotes: appendToolNote(last.toolNotes, {
               kind: toolNoteKind(call),
-              label: t(TOOL_NOTE_LABEL[toolNoteKind(call)]),
-              detail: toolNoteDetail(
-                call,
-                (index) => corpusRef.current[index]?.name,
-                (index) => availableAttachments()[index]?.name,
-              ),
+              label: isNotionCall(call)
+                ? notionToolLabel(lang, call)
+                : t(TOOL_NOTE_LABEL[toolNoteKind(call)]),
+              detail: isNotionCall(call)
+                ? notionCallDetail(call)
+                : toolNoteDetail(
+                    call,
+                    (index) => corpusRef.current[index]?.name,
+                    (index) => availableAttachments()[index]?.name,
+                  ),
               count: 1,
             }),
           })),
@@ -547,6 +609,24 @@ export function KbAskPanel({
     }
     messagesRef.current = apply(messagesRef.current)
     setMessages(apply)
+  }
+
+  // A change can be answered after Stop, when another question is the last one: it
+  // belongs to the answer that was last when it was asked for.
+  const noteNotionChange = (): ((change: string) => void) => {
+    const chat = activeChatRef.current
+    const at = messagesRef.current.length - 1
+    return (change) => {
+      if (activeChatRef.current !== chat) return
+      const apply = (prev: AskMessage[]): AskMessage[] =>
+        prev.map((m, i) =>
+          i === at && m.role === 'assistant'
+            ? { ...m, notionChanges: [...(m.notionChanges ?? []), change] }
+            : m,
+        )
+      messagesRef.current = apply(messagesRef.current)
+      setMessages(apply)
+    }
   }
 
   const finishLast = (): void => {
@@ -708,9 +788,16 @@ export function KbAskPanel({
     } catch {
       // keep the mount snapshot
     }
+    const notionNow = await notion?.ready().catch(() => null)
+    if (notionNow) notionToolsRef.current = notionNow.tools
     if (askSeqRef.current !== seq) return
-    // a question about an attached file needs no starred corpus
-    if (corpusRef.current.length === 0 && availableAttachments().length === 0) {
+    // a question about an attached file or Notion needs no starred corpus
+    if (
+      corpusRef.current.length === 0 &&
+      availableAttachments().length === 0 &&
+      notionToolsRef.current.length === 0 &&
+      !notionPage
+    ) {
       setMessages((prev) => [
         ...prev,
         { role: 'user', text: instruction, toolNotes: [], artifacts: [] },
@@ -721,8 +808,7 @@ export function KbAskPanel({
       setBusy(false)
       return
     }
-    setMessages((prev) => [
-      ...prev,
+    const turn: AskMessage[] = [
       {
         role: 'user',
         text: instruction,
@@ -732,7 +818,10 @@ export function KbAskPanel({
         ...(files.length > 0 ? { attachments: [...files] } : {}),
       },
       { role: 'assistant', text: '', toolNotes: [], artifacts: [], streaming: true },
-    ])
+    ]
+    // on the ref too: the first events can arrive before React has rendered the turn
+    messagesRef.current = [...messagesRef.current, ...turn]
+    setMessages((prev) => [...prev, ...turn])
     persist({ role: 'user', text: instruction })
     try {
       const [text, images] = await Promise.all([
@@ -808,7 +897,7 @@ export function KbAskPanel({
           {t('askDropFiles')}
         </div>
       )}
-      {corpusCount !== null && corpusCount > 0 && (
+      {!notionPage && corpusCount !== null && corpusCount > 0 && (
         <>
           <div className="kb-ask-headbar">
             <b>{t('askTitle')}</b>
@@ -829,7 +918,28 @@ export function KbAskPanel({
           )}
         </>
       )}
-      {threads.length > 0 && (
+      {notionPage && (
+        <NotionThreads
+          threads={threads}
+          active={activeChat}
+          title={
+            threads.find(({ chatId }) => chatId === activeChat)?.label ?? messages[0]?.text ?? ''
+          }
+          texts={{
+            list: t('askThreadsTitle'),
+            create: t('askThreadNew'),
+            kept: t('askNoSave'),
+            exportAll: t('askExportAll'),
+            exportOne: (label) => t('askExportThread', { label }),
+            remove: (label) => t('askThreadDelete', { label }),
+          }}
+          onOpen={openThread}
+          onCreate={startThread}
+          onExport={(chatId) => void exportChats(chatId ? 'one' : 'all', chatId)}
+          onRemove={(chatId, label) => void removeThread(chatId, label)}
+        />
+      )}
+      {!notionPage && threads.length > 0 && (
         <div className="kb-ask-threads" role="tablist" aria-label={t('askThreadsTitle')}>
           {threads.map((thread) => (
             <div
@@ -885,7 +995,8 @@ export function KbAskPanel({
         </div>
       )}
       <div className="kb-ask-thread" ref={scrollRef}>
-        {messages.length === 0 && corpusCount === 0 && (
+        {messages.length === 0 && notionPage && <NotionIntro lang={lang} />}
+        {messages.length === 0 && !notionPage && corpusCount === 0 && (
           <div className="kb-ask-hero">
             <div className="kb-ask-hero-icon" aria-hidden="true">
               <IconBookOpen />
@@ -921,7 +1032,7 @@ export function KbAskPanel({
             </button>
           </div>
         )}
-        {messages.length === 0 && corpusCount !== null && corpusCount > 0 && (
+        {messages.length === 0 && !notionPage && corpusCount !== null && corpusCount > 0 && (
           <p className="kb-ask-hint">{t('askIntro')}</p>
         )}
         {messages.map((m, i) => (
@@ -1001,55 +1112,70 @@ export function KbAskPanel({
             ) : m.streaming ? (
               <AiTypingIndicator label={t('askHintBusy')} />
             ) : null}
+            {notion && m.notionChanges && !m.streaming && (
+              <NotionUndoButton
+                lang={lang}
+                api={notion}
+                changes={m.notionChanges}
+                disabled={busy}
+                onUndone={() => notionUndoneRef.current.add(activeChat)}
+              />
+            )}
             {/* reply footer: save actions lead, the request's token total rests at the far end
                 (shown once the run has ended) */}
-            {m.role === 'assistant' && !m.streaming && ((m.text && !m.isError) || m.usage) && (
-              <div className="kb-ask-actions">
-                {m.text &&
-                  !m.isError &&
-                  (m.saved && typeof m.saved === 'object' && 'path' in m.saved ? (
-                    <button
-                      type="button"
-                      className="kb-ask-action kb-ask-action-saved"
-                      onClick={() => onOpenPath((m.saved as { path: string }).path)}
-                    >
-                      <IconFileText />
-                      {t('askSavedAs', { name: m.saved.name })}
-                    </button>
-                  ) : (
-                    <>
+            {m.role === 'assistant' &&
+              !m.streaming &&
+              ((m.text && !m.isError && !notionPage) || m.usage) && (
+                <div className="kb-ask-actions">
+                  {m.text &&
+                    !m.isError &&
+                    !notionPage &&
+                    (m.saved && typeof m.saved === 'object' && 'path' in m.saved ? (
                       <button
                         type="button"
-                        className="kb-ask-action"
-                        disabled={m.saved === 'saving'}
-                        onClick={() => void saveAnswer(i, 'md')}
+                        className="kb-ask-action kb-ask-action-saved"
+                        onClick={() => onOpenPath((m.saved as { path: string }).path)}
                       >
-                        <IconFilePlus />
-                        {t('askSaveMd')}
+                        <IconFileText />
+                        {t('askSavedAs', { name: m.saved.name })}
                       </button>
-                      <button
-                        type="button"
-                        className="kb-ask-action"
-                        disabled={m.saved === 'saving'}
-                        onClick={() => void saveAnswer(i, 'docx')}
-                      >
-                        <IconFilePlus />
-                        {t('askSaveDocx')}
-                      </button>
-                      {m.saved && typeof m.saved === 'object' && 'error' in m.saved && (
-                        <span className="kb-ask-action-error">
-                          {t('askSaveFailed', { error: shortFileError(m.saved.error) })}
-                        </span>
-                      )}
-                    </>
-                  ))}
-                {m.usage && <AiUsageChip usage={m.usage} conversation={sessionUsage} lang={lang} />}
-              </div>
-            )}
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="kb-ask-action"
+                          disabled={m.saved === 'saving'}
+                          onClick={() => void saveAnswer(i, 'md')}
+                        >
+                          <IconFilePlus />
+                          {t('askSaveMd')}
+                        </button>
+                        <button
+                          type="button"
+                          className="kb-ask-action"
+                          disabled={m.saved === 'saving'}
+                          onClick={() => void saveAnswer(i, 'docx')}
+                        >
+                          <IconFilePlus />
+                          {t('askSaveDocx')}
+                        </button>
+                        {m.saved && typeof m.saved === 'object' && 'error' in m.saved && (
+                          <span className="kb-ask-action-error">
+                            {t('askSaveFailed', { error: shortFileError(m.saved.error) })}
+                          </span>
+                        )}
+                      </>
+                    ))}
+                  {m.usage && (
+                    <AiUsageChip usage={m.usage} conversation={sessionUsage} lang={lang} />
+                  )}
+                </div>
+              )}
           </div>
         ))}
+        {notion && <NotionApprovals lang={lang} api={notion} />}
       </div>
-      {messages.length > 0 && (
+      {!notionPage && messages.length > 0 && (
         <p className="kb-ask-nosave">
           <IconInfo />
           {t('askNoSave')}
@@ -1065,7 +1191,7 @@ export function KbAskPanel({
           {attachNotice}
         </p>
       )}
-      {corpusCount !== null && corpusCount > 0 && (
+      {!notionPage && corpusCount !== null && corpusCount > 0 && (
         <p
           className="kb-ask-mention-hint"
           style={draft === '' ? undefined : { visibility: 'hidden' }}
@@ -1073,6 +1199,7 @@ export function KbAskPanel({
           {t('askMentionHint')}
         </p>
       )}
+      {notionPage && notion && <NotionPageChip lang={lang} api={notion} />}
       <div
         className="kb-ask-input-wrap"
         onKeyDownCapture={onMentionKeyDown}
@@ -1117,7 +1244,7 @@ export function KbAskPanel({
         <AiComposer
           value={draft}
           busy={busy}
-          placeholder={t('askPlaceholder')}
+          placeholder={notionPage ? notionPlaceholder(lang) : t('askPlaceholder')}
           hintIdle={t('askHintIdle')}
           hintBusy={t('askHintBusy')}
           sendLabel={t('askSend')}

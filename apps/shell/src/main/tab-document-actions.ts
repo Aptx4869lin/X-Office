@@ -33,6 +33,7 @@ export function runTabDocumentAction(
     !tab ||
     tab.kind === 'home' ||
     tab.kind === 'help' ||
+    tab.kind === 'notion' ||
     !deps.tabs.canDetachTab(id) ||
     !contents ||
     contents.isDestroyed()

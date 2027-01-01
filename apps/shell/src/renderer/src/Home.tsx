@@ -10,7 +10,10 @@ import type {
 } from 'react'
 import logoLockup from './assets/x-office-logo.svg'
 import logoMark from './assets/x-office-mark.png'
+import type { NotionApi } from '@genoffice/notion'
+import { NotionMark } from '@genoffice/notion/react'
 import { KbAskPanel } from './KbAskPanel'
+import { DeleteKept, DeleteSelected } from './delete-scope'
 import { FileBadge } from './file-badge'
 import { placeFolderMenu } from './folder-menu-position'
 import type {
@@ -49,6 +52,7 @@ declare global {
   interface Window {
     aiOffice: HomeApi
     aiOfficeIntegrations?: IntegrationsApi
+    notionApi?: NotionApi
     /** Optional: a build without the project bridge keeps the panel in memory. */
     projectApi?: ProjectApi
   }
@@ -1585,6 +1589,8 @@ export function Home() {
   const root = roots[0] ?? null
   const canMove = roots.some((r) => r.usable)
   const editableAt = (path: string) => rootOf(path, roots)?.usable !== false
+  // only files kept in a sidebar folder; one opened just to read it is not ours to delete
+  const deletableAt = (path: string) => rootOf(path, roots)?.usable === true
   const [panelDrop, setPanelDrop] = useState(false)
   const [treeState] = useState(readTreeState)
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null)
@@ -2840,7 +2846,7 @@ export function Home() {
                           {t('removeFromList')}
                         </button>
                       ))}
-                    {editable && (
+                    {deletableAt(entry.path) && (
                       <button
                         role="menuitem"
                         className="danger"
@@ -3341,12 +3347,13 @@ export function Home() {
                     {t('removeFromList')}
                   </button>
                 )}
-                <button
-                  className="selection-action danger"
-                  onClick={() => deleteFiles(selectedPaths)}
-                >
-                  {t('deleteFiles')}
-                </button>
+                <DeleteSelected
+                  label={t('deleteFiles')}
+                  lang={lang}
+                  selected={selectedPaths}
+                  deletable={deletableAt}
+                  onDelete={deleteFiles}
+                />
                 <button className="selection-action" onClick={() => setSelected(new Set())}>
                   {t('cancel')}
                 </button>
@@ -3544,6 +3551,10 @@ export function Home() {
             </svg>
             <span className="nav-label">{t('navAsk')}</span>
           </button>
+          <button className="nav-item" onClick={() => void window.notionApi?.openTab()}>
+            <NotionMark />
+            <span className="nav-label">Notion</span>
+          </button>
           {loggedIn && (
             <button
               className={`nav-item${cloudMode && !selectedFolder ? ' active' : ''}`}
@@ -3635,6 +3646,10 @@ export function Home() {
                 )}
               </ul>
             )}
+            <DeleteKept
+              lang={lang}
+              count={selectedPaths.filter((path) => !deletableAt(path)).length}
+            />
             <div className="modal-buttons">
               <button
                 className="btn btn-secondary"

@@ -1,0 +1,481 @@
+.ntn-btn {
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-8);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.ntn-btn:hover:not(:disabled) {
+  background: var(--hover);
+}
+.ntn-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ntn-btn.ntn-primary {
+  border-color: transparent;
+  background: var(--color-btn-primary);
+  color: var(--color-btn-primary-text);
+}
+.ntn-btn.ntn-primary:hover:not(:disabled) {
+  background: var(--color-btn-primary-hover);
+}
+.ntn-btn.ntn-danger,
+.ntn-btn.ntn-danger:hover:not(:disabled) {
+  background: var(--danger);
+  color: var(--surface);
+}
+.ntn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ntn-settings {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 22px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-12);
+}
+.ntn-settings h4 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ntn-settings p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.ntn-settings p.ntn-connected {
+  color: var(--success);
+}
+.ntn-settings p.ntn-error,
+.ntn-settings p.ntn-expired {
+  color: var(--danger);
+}
+
+.ntn-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-12);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ntn-card b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ntn-card p,
+.ntn-card ul {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.ntn-card ul {
+  max-height: 160px;
+  padding-inline-start: 18px;
+  overflow-y: auto;
+}
+.ntn-card label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+.ntn-lines {
+  max-height: 260px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-8);
+  overflow: auto;
+  font-size: 12.5px;
+}
+.ntn-lines > div {
+  display: flex;
+  gap: 6px;
+  min-height: 1.5em;
+  padding: 1px 8px;
+}
+.ntn-lines span:last-child {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ntn-lines span:first-child {
+  flex: none;
+  width: 8px;
+  color: var(--text-secondary);
+}
+.ntn-add {
+  background: var(--success-bg);
+}
+.ntn-cut {
+  background: var(--danger-bg);
+}
+
+.ntn-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--surface);
+  color: var(--text);
+}
+.ntn-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 38px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border);
+}
+.ntn-tool {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: none;
+  border-radius: var(--radius-6);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.ntn-tool:hover:not(:disabled) {
+  background: var(--hover);
+}
+.ntn-tool:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.ntn-tool[aria-pressed='true'] {
+  background: var(--active-bg);
+  color: var(--text);
+}
+[dir='rtl'] .ntn-flip {
+  transform: scaleX(-1);
+}
+.ntn-title {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ntn-loading {
+  width: 12px;
+  height: 12px;
+  margin-inline-end: 6px;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--text-secondary);
+  border-radius: 50%;
+  animation: ntn-turn 0.8s linear infinite;
+}
+@keyframes ntn-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ntn-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.ntn-room {
+  flex: 1;
+  min-width: 0;
+}
+.ntn-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.ntn-panel {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 0;
+  border-inline-start: 1px solid var(--border);
+}
+.ntn-panel[hidden] {
+  display: none;
+}
+/* under an answer, in line with its "save as" buttons */
+.ntn-undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.ntn-undo p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.ntn-undo strong {
+  color: var(--danger);
+  font-weight: 600;
+}
+.ntn-undo .ntn-undo-failed {
+  color: var(--danger);
+}
+.ntn-undo button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ntn-undo button:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+.ntn-undo button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.ntn-undo-ask {
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-8);
+}
+/* over the message box, as part of what is sent */
+.ntn-page {
+  display: flex;
+  flex: none;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  max-width: 100%;
+  margin: 6px 0 5px 4px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 999px;
+  background: var(--bg-hover-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+/* close to the box it belongs to */
+.ntn-page + .kb-ask-input-wrap .ai-input-box {
+  margin-top: 0;
+}
+.ntn-page svg {
+  flex: none;
+}
+.ntn-page span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ntn-threads {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 0 6px;
+}
+/* the round buttons under the message box, a size smaller */
+.ntn-threads-open,
+.ntn-threads-new {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  border: 1px solid var(--ai-chip-border);
+  border-radius: 16px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.ntn-threads-open {
+  gap: 6px;
+  min-width: 0;
+  padding: 0 10px 0 12px;
+}
+.ntn-threads-new {
+  flex: none;
+  justify-content: center;
+  width: 32px;
+  padding: 0;
+}
+.ntn-threads-open span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ntn-threads-open svg {
+  flex: none;
+  opacity: 0.5;
+  transition: transform var(--transition-fast);
+}
+.ntn-threads-open[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.ntn-threads-open:disabled,
+.ntn-threads-new:disabled {
+  cursor: default;
+}
+.ntn-threads-new:disabled {
+  opacity: 0.4;
+}
+.ntn-threads-open:hover:not(:disabled),
+.ntn-threads-open[aria-expanded='true'],
+.ntn-threads-new:hover:not(:disabled) {
+  border-color: var(--ai-chip-border-hover);
+  background: var(--hover);
+}
+.ntn-threads-menu {
+  position: absolute;
+  z-index: 30;
+  inset: 46px 0 auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-menu);
+  font-size: 12.5px;
+}
+.ntn-threads-list {
+  max-height: min(320px, 45vh);
+  overflow-y: auto;
+}
+.ntn-thread {
+  display: flex;
+  align-items: center;
+  padding-inline-end: 4px;
+  border-radius: var(--radius-6);
+}
+.ntn-thread:hover,
+.ntn-thread:focus-within {
+  background: var(--hover);
+}
+.ntn-thread button,
+.ntn-threads-all {
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ntn-thread-name {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 8px;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ntn-thread .ntn-thread-name[aria-current='true'] {
+  font-weight: 600;
+}
+.ntn-thread .ntn-thread-act {
+  display: inline-flex;
+  flex: none;
+  padding: 5px;
+  border-radius: 5px;
+  color: var(--text-tertiary);
+}
+.ntn-thread .ntn-thread-act:hover {
+  background: var(--active-bg);
+  color: var(--text);
+}
+.ntn-thread .ntn-thread-remove:hover {
+  color: var(--danger);
+}
+.ntn-threads-all {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+.ntn-threads-all:hover {
+  color: var(--text);
+}
+.ntn-threads-menu p {
+  margin: 0;
+  padding: 2px 8px 6px;
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.ntn-warn {
+  display: flex;
+  flex: none;
+  margin: 10px 12px 0;
+  border-radius: var(--radius-8);
+  font-size: 12.5px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.ntn-intro {
+  margin: auto;
+  padding: 0 12px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+/* these open from their buttons toward the window's edge, which is too near here */
+.ntn-panel .ai-plus-pop,
+.ntn-panel .ai-model-pop {
+  right: 12px;
+  left: auto !important;
+}
+[dir='rtl'] .ntn-panel .ai-plus-pop,
+[dir='rtl'] .ntn-panel .ai-model-pop {
+  right: auto;
+  left: 12px !important;
+}
+.ntn-panel .kb-ask {
+  padding: 0 12px 12px;
+}

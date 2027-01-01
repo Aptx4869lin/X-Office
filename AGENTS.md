@@ -37,27 +37,18 @@ only the few tests that cover the change, plus the macOS-only ones it touches.
 For work on a branch, open a pull request into `main` of our own fork
 (`gh pr create -R Aptx4869lin/X-Office --base main`, never upstream).
 
-Two workflows run on every pull request into `main` and every push to it. Both
-are free because the repository is public; the user decided to keep it public.
+`CI` (`ci.yml`, official file, Linux) runs every check and the full test suite on
+every pull request into `main` and every push to it. It is free because the
+repository is public; the user decided to keep it public. Merge a branch only
+when it is green, unless the user says not to wait. After a push to `main`, look
+at the run later and fix what fails.
 
-- `CI` (`ci.yml`, official file, Linux): every check and the full test suite.
-- `Mac app` (`mac.yml`, ours): builds, packages and signs the macOS app, then
-  `fork/mac-smoke.cjs` opens it with one file in every editor. Check a local
-  build the same way: `node fork/mac-smoke.cjs "<path to X Office.app>"`.
+There is no Mac check on GitHub any more (the user's decision: they use the app
+on their own Mac). `mac.yml` stays as the packaging recipe and runs only when
+started by hand; do not start it unless the user asks.
 
-Merge a branch only when both are green, unless the user says not to wait. After a
-push to `main`, look at the runs later and fix what fails. To get just a Mac
-build, run `gh workflow run mac.yml -R Aptx4869lin/X-Office --ref main`. A run
-keeps the pictures of every editor and the finished app for seven days:
-
-```bash
-gh run list -R Aptx4869lin/X-Office --workflow mac.yml
-gh run download <run id> -R Aptx4869lin/X-Office -n X-Office-mac
-```
-
-That download is only for checking. The app installed on the user's Mac is always
-one we built there ourselves, so that it matches the build installed before (the
-user's decision). When the user asks to install: build the changed apps, then
+The app installed on the user's Mac is always one we built there ourselves, so
+that it matches the build installed before (the user's decision). When the user asks to install: build the changed apps, then
 `@genoffice/shell`, package it as `mac.yml` does into a folder outside the
 repository, and open it with `fork/mac-smoke.cjs`. Before replacing the installed
 app, make sure no document is open in it, and move the old app to the Trash.
@@ -102,6 +93,24 @@ it into text, or says what it is when it holds none. The official apps each have
 a copy of their own with a list of allowed extensions. If a sync brings
 `files:pick`, `files:add` or `ATTACHMENT_EXTS` handlers back into an app, keep
 ours. `e2e/ai-attached-file.spec.ts` covers it.
+
+## Notion
+
+All of it is in `packages/notion`: the sign-in and calls to Notion's hosted MCP
+server, the tools the AI gets, the confirmation card, and the tab that shows
+notion.com. The shell only wires it in. `policy.ts` decides what runs, what asks
+first and what asks every time; the main process enforces it, so a page or the
+model cannot skip it. A tool Notion adds stays hidden until it is listed there.
+`undo.ts` takes an answer's changes back with Notion's own page history and trash.
+For a change here run only `npm test -w @genoffice/notion` and
+`e2e/notion.spec.ts`; both use `tests/fake-notion.mjs` in place of Notion.
+
+## Deleting from Home
+
+Home deletes only files inside a sidebar folder; any other file can just leave
+the list. The `deleteFiles` handler in the shell's main process enforces it, and
+`delete-scope.tsx` says so. Keep both after a sync; `e2e/home-delete-scope.spec.ts`
+covers it.
 
 ## Our name: X Office
 

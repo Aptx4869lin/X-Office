@@ -1,14 +1,10 @@
 name: Mac app
 
-# This fork's own job, next to the official CI: builds and packages the macOS
-# app, opens it with one file in every editor and keeps it for a week. Push a
-# branch named mac_* to run it without the full test suite.
+# This fork's own job: builds and packages the macOS app, opens it with one file
+# in every editor and keeps it for a week. It never starts by itself (the user's
+# decision); start it by hand when the user asks for it.
 
 on:
-  push:
-    branches: [main, 'mac_*']
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:

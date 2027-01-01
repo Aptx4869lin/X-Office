@@ -69,6 +69,7 @@ import type {
 import { ProviderLogo } from './provider-logos'
 import { AboutRows } from './AboutRows'
 import { AiSourcesSection } from './AiSourcesSection'
+import { NotionSettings } from '@genoffice/notion/react'
 import { IntegrationsPane, skillUpdateDue } from './IntegrationsPane'
 import { VoiceSettingsSection } from './voice/shell-entry'
 import { FoundSkills } from './FoundSkills'
@@ -2686,7 +2687,10 @@ export function SettingsModal({
             )}
             {section === 'voice' && <VoiceSettingsSection t={t} languages={LANG_OPTIONS} />}
             {section === 'integrations' && (
-              <IntegrationsPane t={t} onStatus={(st) => onSkillUpdateDue?.(skillUpdateDue(st))} />
+              <>
+                {window.notionApi && <NotionSettings lang={lang} api={window.notionApi} />}
+                <IntegrationsPane t={t} onStatus={(st) => onSkillUpdateDue?.(skillUpdateDue(st))} />
+              </>
             )}
             {section === 'skills' && <FoundSkills t={t} />}
             {section === 'about' && (
