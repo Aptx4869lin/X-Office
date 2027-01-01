@@ -57,7 +57,7 @@ test('an elbow connector set to go round objects passes round the one in its way
   })
   try {
     const board = await waitForPageWithUrl(launched.app, '://whiteboard/')
-    const ai = board.locator('button[aria-label="Genspark"]')
+    const ai = board.locator('button[aria-label="AI"]')
     await expect(ai).toBeVisible()
     if ((await ai.getAttribute('aria-pressed')) === 'true') {
       await ai.click()

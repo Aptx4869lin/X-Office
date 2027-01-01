@@ -1,3 +1,4 @@
+import { rebrand } from '../fork/brand/rebrand.cjs'
 import { test, expect } from '@playwright/test'
 import { execSync } from 'node:child_process'
 import { mkdtemp, readdir } from 'node:fs/promises'
@@ -21,7 +22,7 @@ test('a picture pasted from the ribbon, the right-click menu or into an open cel
     await app.evaluate(({ app: electronApp }, dir) => {
       electronApp.setPath('documents', dir)
     }, scratch)
-    const saveDir = join(scratch, 'GenOffice')
+    const saveDir = join(scratch, rebrand('GenOffice'))
     await app.evaluate(
       ({ dialog }, target) => {
         dialog.showSaveDialog = async () => ({ canceled: false, filePath: target })

@@ -1,3 +1,4 @@
+import { rebrand } from '../fork/brand/rebrand.cjs'
 import { test, expect } from '@playwright/test'
 import { execSync } from 'node:child_process'
 import { mkdtemp, readdir } from 'node:fs/promises'
@@ -28,7 +29,7 @@ test.describe('sheets: tiled paste of formulas survives save', () => {
       await app.evaluate(({ app: electronApp }, dir) => {
         electronApp.setPath('documents', dir)
       }, scratch)
-      const saveDir = join(scratch, 'GenOffice')
+      const saveDir = join(scratch, rebrand('GenOffice'))
       // the workbook has no file yet: Save answers the Save As picker (genoffice#1036)
       await app.evaluate(
         ({ dialog }, target) => {

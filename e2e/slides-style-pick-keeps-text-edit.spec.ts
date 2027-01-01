@@ -761,13 +761,13 @@ for (const layout of LAYOUTS) {
       const editor = page.locator('.slide-text-editor')
       await expect(editor).toBeFocused()
 
-      // Genspark AI is one split button on the band; its ⌄ lists the one-click AI actions
+      // AI is one split button on the band; its ⌄ lists the one-click AI actions
       const entry = aiGroup.locator('button.rb-big.rb-split.ai-entry')
       await expect(entry).toHaveCount(1)
-      await expect(entry).toContainText('Genspark')
+      await expect(entry).toContainText('AI')
       await entry.scrollIntoViewIfNeeded()
       await expect(entry).toBeInViewport()
-      const caret = aiGroup.locator('.rb-caret-hit[aria-label="Genspark"]')
+      const caret = aiGroup.locator('.rb-caret-hit[aria-label="AI"]')
       await caret.click()
       const menu = aiGroup.locator('.rb-drop.rb-menu.rb-ai-menu')
       await expect(menu).toBeVisible()
@@ -775,7 +775,6 @@ for (const layout of LAYOUTS) {
         'AI Beautify',
         'AI Fact Check',
         'AI Image',
-        'Create Narrated Video',
         'Generate short film',
       ])
       const beautify = menu.getByRole('menuitem', { name: 'AI Beautify' })

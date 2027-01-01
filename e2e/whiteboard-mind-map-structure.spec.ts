@@ -17,7 +17,7 @@ test('a mind map is put into each of the other structures, and grows in them', a
   })
   try {
     const board = await waitForPageWithUrl(launched.app, '://whiteboard/')
-    const ai = board.locator('button[aria-label="Genspark"][aria-pressed="true"]')
+    const ai = board.locator('button[aria-label="AI"][aria-pressed="true"]')
     await ai.waitFor({ timeout: 5000 }).catch(() => {})
     if (await ai.count()) await ai.click()
     await expect(ai).toHaveCount(0)

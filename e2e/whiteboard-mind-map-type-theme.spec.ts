@@ -18,7 +18,7 @@ test('typing on a selected topic writes into it, and a theme colours the whole m
   })
   try {
     const board = await waitForPageWithUrl(launched.app, '://whiteboard/')
-    const ai = board.locator('button[aria-label="Genspark"][aria-pressed="true"]')
+    const ai = board.locator('button[aria-label="AI"][aria-pressed="true"]')
     await ai.waitFor({ timeout: 5000 }).catch(() => {})
     if (await ai.count()) await ai.click()
     await expect(ai).toHaveCount(0)

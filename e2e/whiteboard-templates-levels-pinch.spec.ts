@@ -28,7 +28,7 @@ test('plan and flowchart templates, topic levels and a two-finger pinch', async 
   })
   try {
     const board = await waitForPageWithUrl(launched.app, '://whiteboard/')
-    const ai = board.locator('button[aria-label="Genspark"]')
+    const ai = board.locator('button[aria-label="AI"]')
     if ((await ai.getAttribute('aria-pressed')) !== 'true') await ai.click()
     // an empty board has nothing to extract from: the prompt comes with the first objects
     const extract = board.getByRole('button', { name: 'Extract action items' })

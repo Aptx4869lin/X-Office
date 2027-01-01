@@ -1,3 +1,4 @@
+import { builtInAiEnabled } from '../packages/ai-provider/src/builtin-ai'
 import { test, expect, _electron as electron } from '@playwright/test'
 import { mkdtemp, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -55,7 +56,7 @@ async function buildPptx(path: string): Promise<void> {
   await writeFile(path, await zip.generateAsync({ type: 'nodebuffer' }))
 }
 
-test('a voice is heard from the voice list without choosing it', async () => {
+test('voice previews are available only with hosted narration', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'genoffice-voice-listen-'))
   const pptx = join(dir, 'deck.pptx')
   await buildPptx(pptx)
@@ -94,6 +95,16 @@ test('a voice is heard from the voice list without choosing it', async () => {
 
     await page.locator('.ribbon-tab', { hasText: /^Video$/ }).click()
     await page.locator('.rb-video-summary').click()
+    if (!builtInAiEnabled()) {
+      const settings = page.locator('.rb-video-settings')
+      await expect(settings).toBeVisible()
+      await expect(settings.locator('.narr-voice-picker')).toHaveCount(0)
+      await expect(settings.locator('.gs-dd-btn').first()).toHaveAttribute('data-value', 'cursor')
+      expect(
+        await page.evaluate(() => (window as unknown as { __clips: unknown[] }).__clips),
+      ).toEqual([])
+      return
+    }
     const picker = page.locator('.rb-video-settings .gs-dd').first()
     const chosen = picker.locator('.gs-dd-btn')
     await expect(chosen).toHaveAttribute('data-value', '')

@@ -1,3 +1,4 @@
+import { rebrand } from '../fork/brand/rebrand.cjs'
 import { test, expect } from '@playwright/test'
 import { execSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -27,7 +28,7 @@ test.describe('sheets: new blank workbook', () => {
       await app.evaluate(({ app: electronApp }, dir) => {
         electronApp.setPath('documents', dir)
       }, scratch)
-      const saveDir = join(scratch, 'GenOffice')
+      const saveDir = join(scratch, rebrand('GenOffice'))
       const workbook = join(saveDir, 'quick-create.xlsx')
       // the workbook has no file yet, so Save answers the Save As picker
       await app.evaluate(({ dialog }, target) => {
