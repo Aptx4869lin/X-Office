@@ -262,11 +262,13 @@
   line-height: 1.6;
   text-align: center;
 }
-/* the menu opens from its button toward the window's edge, which is too near here */
+/* these open from their buttons toward the window's edge, which is too near here */
+.ntn-panel .ai-plus-pop,
 .ntn-panel .ai-model-pop {
   right: 12px;
   left: auto !important;
 }
+[dir='rtl'] .ntn-panel .ai-plus-pop,
 [dir='rtl'] .ntn-panel .ai-model-pop {
   right: auto;
   left: 12px !important;

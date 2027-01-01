@@ -109,6 +109,11 @@ test('connects Notion, asks before an edit, and shows Notion beside the AI', asy
     await approval.getByRole('button', { name: "Don't change" }).click()
     await expect(home.locator('.kb-ask-assistant').last()).toContainText('Finished.')
     expect(edits()).toBe(0)
+    // the first answer puts the conversation in the list, and a new one leaves it there
+    await expect(home.locator('.kb-ask-thread-chip')).toHaveText(/Add milk/)
+    await home.locator('.kb-ask-thread-new').click()
+    await expect(home.locator('.kb-ask-assistant')).toHaveCount(0)
+    await expect(home.locator('.kb-ask-thread-chip')).toHaveCount(1)
 
     // the tab
     await home.locator('.nav-item', { hasText: 'Notion' }).click()
@@ -148,11 +153,16 @@ test('connects Notion, asks before an edit, and shows Notion beside the AI', asy
     expect(await site.evaluate(() => 'notionApi' in window || 'aiOffice' in window)).toBe(false)
     expect(await site.evaluate(() => navigator.userAgent)).not.toContain('Electron')
 
-    await tab.locator('.ai-model-chip').click()
-    const menu = (await tab.locator('.ai-model-pop').boundingBox())!
-    expect(menu.x).toBeGreaterThanOrEqual(room.x + room.width)
-    expect(menu.x + menu.width).toBeLessThanOrEqual(await tab.evaluate(() => innerWidth))
-    await tab.keyboard.press('Escape')
+    for (const [button, pop] of [
+      ['.ai-model-chip', '.ai-model-pop'],
+      ['.ai-plus-btn', '.ai-plus-pop'],
+    ]) {
+      await tab.locator(button!).click()
+      const menu = (await tab.locator(pop!).boundingBox())!
+      expect(menu.x).toBeGreaterThanOrEqual(room.x + room.width)
+      expect(menu.x + menu.width).toBeLessThanOrEqual(await tab.evaluate(() => innerWidth))
+      await tab.keyboard.press('Escape')
+    }
 
     await ask(tab, 'Add milk here')
     await tab.locator('.ntn-card').getByRole('button', { name: 'Allow' }).waitFor()

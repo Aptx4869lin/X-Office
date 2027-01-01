@@ -295,13 +295,18 @@ export function KbAskPanel({
   /** turns asked before the ids came back, written once they do */
   const pendingRef = useRef<Array<{ role: 'user' | 'assistant'; text: string }>>([])
 
+  const [answersStored, setAnswersStored] = useState(0)
+
   const persist = (entry: { role: 'user' | 'assistant'; text: string }): void => {
     const ids = chatIdsRef.current
     if (!ids) {
       pendingRef.current.push(entry)
       return
     }
-    void window.projectApi?.appendChat({ ...ids, ...entry }).catch(() => undefined)
+    void window.projectApi
+      ?.appendChat({ ...ids, ...entry })
+      .then(() => entry.role === 'assistant' && setAnswersStored((count) => count + 1))
+      .catch(() => undefined)
   }
 
   useEffect(() => {
@@ -355,6 +360,11 @@ export function KbAskPanel({
       setThreads([])
     }
   }
+
+  // a thread is stored with its first answer: list it then, with "+" beside it
+  useEffect(() => {
+    if (answersStored > 0 && window.projectApi) void refreshThreads(window.projectApi)
+  }, [answersStored])
 
   // The model's history and the stored ids belong to the thread being left;
   // a question typed before the next claim resolves queues in pendingRef.
