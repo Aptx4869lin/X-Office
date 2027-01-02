@@ -18,6 +18,8 @@ lose a file.
 
 <p align="center"><img src="../fork/brand/readme/voice.en.gif" alt="One spoken sentence fills a Notion page with text and a table of six cities; two more change it and turn it into a board" width="100%"></p>
 
+<p align="center"><a href="https://github.com/Aptx4869lin/X-Office/releases/download/video-voice/X-Office-voice.en.mp4">Get the full film</a> (1:25, with sound, 26 MB)</p>
+
 Open the voice bar, turn on the microphone and talk. There is no button to hold
 and no command to learn. Keep talking while it works.
 

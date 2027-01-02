@@ -15,6 +15,8 @@ X Office 是开源 AI 办公软件 [GenOffice](https://github.com/genspark-ai/ge
 
 <p align="center"><img src="../brand/readme/voice.zh.gif" alt="说一句话，Notion 页面里就写好文字和六座城市的对比表；再说两句，改好内容并换成看板" width="100%"></p>
 
+<p align="center"><a href="https://github.com/Aptx4869lin/X-Office/releases/download/video-voice/X-Office-voice.zh.mp4">下载完整视频</a>（1 分 25 秒，有声音，25 MB）</p>
+
 打开语音条，开麦克风，直接说。不用按住按钮，也不用背命令。它在做的时候，你可以接着说。
 
 > “标题改成蓝色。”“居中。”“在最后写一段预算说明。”“再加一句感谢志愿者的话。”
