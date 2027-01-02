@@ -2,8 +2,8 @@
 
 <h1 align="center">X Office</h1>
 
-<p align="center"><b>The office suite that works with your own AI, and reaches into your Notion.</b><br>
-Docs, Sheets, Slides, PDF, Markdown, HTML and Whiteboard in one desktop app.</p>
+<p align="center"><b>Say it, and it is done. The office suite you edit by talking, with your own AI.</b><br>
+Docs, Sheets, Slides, PDF, Markdown, HTML, Whiteboard and your Notion in one desktop app.</p>
 
 <p align="center">English · <a href="../fork/i18n/X-OFFICE.zh.md">简体中文</a> <!-- lang-switcher --></p>
 
@@ -11,24 +11,54 @@ Docs, Sheets, Slides, PDF, Markdown, HTML and Whiteboard in one desktop app.</p>
 
 X Office is a fork of [GenOffice](https://github.com/genspark-ai/genoffice), the
 open-source AI office suite. It keeps the official editors and adds what we
-missed: no hosted AI, no tracking, Notion inside, and fewer ways to lose a file.
+missed: live voice, Notion inside, no hosted AI, no tracking, and fewer ways to
+lose a file.
+
+## Just say it
+
+<p align="center"><img src="../fork/brand/readme/voice.en.gif" alt="One spoken sentence fills a Notion page with text and a table of six cities; two more change it and turn it into a board" width="100%"></p>
+
+Open the voice bar, turn on the microphone and talk. There is no button to hold
+and no command to learn. Keep talking while it works.
+
+> “Make the title blue.” “Center it.” “Write a section about the budget at the
+> end.” “Then add a closing line that thanks the volunteers.”
+
+- **Small edits happen right away.** Colors, bold, alignment, words, cells and
+  sticky notes are changed by the model that listens, Gemini Live.
+- **Bigger work goes to your own AI.** Writing a section, building a database or
+  drawing a flow chart is done by the model you chose in that editor. Say the
+  next thing meanwhile; it waits its turn.
+- **One sentence can fill a page.** In Notion, ask for a title, an introduction
+  and a database with tags, a status and a budget, then say “show it as a board”.
+- **You stay in control.** Before a change in Notion, the bar asks. Answer “yes,
+  go ahead” or “no, don't do that”, by voice or with a click. “Undo that” takes
+  back the last change.
+- **The bar is all you need.** It floats over your work, in full screen too, and
+  no panel opens unless you open it.
+
+It works in every editor and in the Notion tab. To start, add a Gemini API key
+under **Settings › Voice**, then press the sound wave at the top right or
+<kbd>⌘</kbd><kbd>⇧</kbd><kbd>Space</kbd>. While you use it, your speech and text
+from the file in front of you go to Google. The bin in the voice bar makes it
+forget the conversation.
 
 ## How it differs from GenOffice
 
-|                     | GenOffice                                     | X Office                                                                        |
-| ------------------- | --------------------------------------------- | ------------------------------------------------------------------------------- |
-| **AI**              | Hosted Genspark AI with sign-in, or your keys | Only providers you set up yourself                                              |
-| **Keys**            | One per provider, plus custom endpoints       | As many as you like, several for one provider too                               |
-| **Notion**          | —                                             | Open it in a tab; the AI reads and edits pages, and asks before it edits        |
-| **Voice**           | One command at a time                         | With a Gemini key, it edits while you talk and hands bigger work to your own AI |
-| **Files for AI**    | A list of accepted file types                 | Any file, in every AI panel                                                     |
-| **Delete on Home**  | Any file in the list                          | Only files in your sidebar folders                                              |
-| **Usage analytics** | On by default in official builds              | Removed                                                                         |
-| **Downloads**       | Ready-made for macOS, Windows and Linux       | None, you [build it yourself](#build-it)                                        |
+|                     | GenOffice                                     | X Office                                                                 |
+| ------------------- | --------------------------------------------- | ------------------------------------------------------------------------ |
+| **Voice**           | One command at a time                         | [Live](#just-say-it): keep talking while it edits; needs a Gemini key    |
+| **AI**              | Hosted Genspark AI with sign-in, or your keys | Only providers you set up yourself                                       |
+| **Keys**            | One per provider, plus custom endpoints       | As many as you like, several for one provider too                        |
+| **Notion**          | —                                             | Open it in a tab; the AI reads and edits pages, and asks before it edits |
+| **Files for AI**    | A list of accepted file types                 | Any file, in every AI panel                                              |
+| **Delete on Home**  | Any file in the list                          | Only files in your sidebar folders                                       |
+| **Usage analytics** | On by default in official builds              | Removed                                                                  |
+| **Downloads**       | Ready-made for macOS, Windows and Linux       | None, you [build it yourself](#build-it)                                 |
 
 Everything else works as in GenOffice: real `.docx`, `.xlsx` and `.pptx` files,
-edits you can review, voice control, the command line and the MCP server. The
-[official README](../README.md) describes those features.
+edits you can review, the command line and the MCP server. The [official README](../README.md)
+describes those features.
 
 ## Your own AI, as many as you like
 
@@ -36,8 +66,9 @@ edits you can review, voice control, the command line and the MCP server. The
 
 Add Claude, OpenAI, Gemini, DeepSeek and others, a second key for the same
 provider, or a server of your own. Switch with one click in the settings or in
-the AI panel of any editor. Image generation, media analysis, web search and
-voice also use only the providers you choose.
+the AI panel of any editor. Image generation, media analysis and web search also
+use only the providers you choose. Live voice listens with Gemini and gives the
+bigger work to the AI you picked.
 
 ## Notion, with you in control
 
@@ -70,6 +101,8 @@ Trash.
 - No usage analytics, no update check, no sign-in, no requests for GitHub stars.
 - Files and conversations stay on your computer. What you ask the AI goes to the
   provider you chose; searches and Notion edits go to the services you connected.
+- Live voice sends your speech and text from the open file to Google, and only
+  while you use it.
 - The Notion sign-in is stored encrypted. API keys are stored in a settings file
   that is not encrypted yet
   ([planned](https://github.com/Aptx4869lin/X-Office/issues/8)).
@@ -102,4 +135,4 @@ holds the rules for changes; the full guide, in Chinese, is
 [Apache License 2.0](../LICENSE), like GenOffice; see [NOTICE](../NOTICE).
 X Office is not made or endorsed by the GenOffice authors. GenOffice and
 Genspark are trademarks of Mainfunc, Inc. Notion is a trademark of Notion Labs,
-Inc.
+Inc. Gemini is a trademark of Google LLC.
