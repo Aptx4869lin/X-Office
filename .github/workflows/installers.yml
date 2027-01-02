@@ -1,0 +1,130 @@
+name: Installers
+
+# This fork's own job: builds the installers for macOS, Windows and Linux and
+# puts them into a draft release. It never starts by itself; start it by hand
+# when the user asks for a release. The version is ours (fork/brand/version.json).
+# Nothing here is signed with a certificate, and nothing is tested.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: installers
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: mac
+            runner: macos-latest
+          - system: win
+            runner: windows-latest
+          # the oldest image: the Rust helper needs the glibc it is built with
+          - system: linux
+            runner: ubuntu-22.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable branch, 2026-07
+        with:
+          toolchain: stable
+
+      - name: Cache cargo (xlsx-sidecar)
+        uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        with:
+          workspaces: apps/sheets/native/xlsx-engine
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          npm run notices
+          npm run build:all
+
+      # no Apple certificate: signed for this app only, not notarized
+      - name: Package for macOS
+        if: matrix.system == 'mac'
+        working-directory: apps/shell
+        run: |
+          npx electron-builder --mac dmg --arm64 --publish never \
+            -c.mac.identity=- -c.mac.hardenedRuntime=false -c.mac.notarize=false -c.dmg.sign=false
+          codesign --verify --deep --strict "release/mac-arm64/X Office.app"
+
+      - name: Package for Windows
+        if: matrix.system == 'win'
+        working-directory: apps/shell
+        run: npx electron-builder --win --publish never
+
+      - name: Package for Linux
+        if: matrix.system == 'linux'
+        working-directory: apps/shell
+        run: |
+          sudo apt-get update && sudo apt-get install -y rpm
+          node ../../fork/brand/brand.cjs linux-scripts
+          npx electron-builder --linux --publish never
+
+      - name: Keep the installers
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installers-${{ matrix.system }}
+          path: apps/shell/release/X-Office-*.*
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Write the draft release
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version fork/brand/version.json)
+          genoffice=$(jq -r .genoffice fork/brand/version.json)
+          gh run download "$GITHUB_RUN_ID" --dir parts
+          mkdir files
+          find parts -type f \( -name '*.dmg' -o -name '*.exe' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' \) -exec mv {} files/ \;
+          cd files
+          for end in mac-arm64.dmg windows-x64.exe linux-x86_64.AppImage linux-amd64.deb linux-x86_64.rpm; do
+            test -s "X-Office-$version-$end"
+          done
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          {
+            sed "s/{version}/$version/g; s/{genoffice}/$genoffice/g" ../fork/brand/release-notes.md
+            printf '\n---\n\n'
+            cat ../fork/i18n/release-notes.zh.md
+          } > ../notes.md
+          gh release create "v$version" ./* --draft --prerelease --target "$GITHUB_SHA" \
+            --title "X Office $version (untested)" --notes-file ../notes.md

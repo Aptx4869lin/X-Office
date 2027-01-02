@@ -1,9 +1,10 @@
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { rebrandCopiedFiles } from '../../../fork/brand/brand.cjs'
+import { rebrandCopiedFiles, rebrandLinuxScript } from '../../../fork/brand/brand.cjs'
 import { PRODUCT_NAME, rebrand } from '../../../fork/brand/rebrand.cjs'
 import { defineConfig } from '../../../fork/brand/vite'
 
@@ -95,6 +96,29 @@ describe('packaging', () => {
     expect(config.appId).toBe('app.xoffice.desktop')
     expect(config.mac.extendInfo.NSMicrophoneUsageDescription).toMatch(/^X Office /)
     expect(createRequire(import.meta.url)('../package.json').productName).toBe(PRODUCT_NAME)
+  })
+
+  it('owns its packages: no official company, package name or missing license', () => {
+    const config = createRequire(import.meta.url)('../electron-builder.cjs')
+    for (const part of [config.linux, config.deb, config.rpm, config.appImage, config.nsis])
+      expect(JSON.stringify(part)).not.toMatch(/mainfunc|genspark/i)
+    for (const target of [config.deb, config.rpm]) {
+      expect(target.packageName).toBe('x-office')
+      expect(target.artifactName).toMatch(/^X-Office-/)
+      expect(target.fpm).toContain('--conflicts=genoffice')
+    }
+    expect(config.extraMetadata.author.name).toBe(PRODUCT_NAME)
+    const copied = config.extraResources.map((entry: { to: string }) => entry.to)
+    expect(copied).toEqual(expect.arrayContaining(['licenses/LICENSE', 'licenses/NOTICE']))
+  })
+
+  it.skipIf(process.platform === 'win32')('points the Linux scripts at our folder', () => {
+    for (const name of ['linux-after-install.sh', 'linux-after-remove.sh']) {
+      const script = rebrandLinuxScript(readFileSync(join(root, 'apps/shell/build', name), 'utf8'))
+      expect(script).not.toContain('GenOffice')
+      expect(script).toContain('"/opt/X Office"/*)')
+      execFileSync('sh', ['-n'], { input: script })
+    }
   })
 
   it('renames the copied command-line files', () => {
