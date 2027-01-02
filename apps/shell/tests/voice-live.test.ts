@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LiveSession, tryLiveModel } from '../src/main/voice-live/live-session'
-import { geminiKey, tidy } from '../src/main/voice-live/live-voice'
+import { createLiveVoice, geminiKey, tidy } from '../src/main/voice-live/live-voice'
 import { PanelTasks, type PanelPort } from '../src/main/voice-live/panel-tasks'
 import { firstPlace, grown, resized } from '../src/main/voice-live/window-place'
 import { previewAddresses } from '../src/main/voice/voice-agent'
@@ -315,5 +315,36 @@ describe('the connection to the model that listens', () => {
       session.text('make it bold')
     })
     expect(FakeSocket.last.sent.at(-1)).toEqual({ realtimeInput: { text: 'make it bold' } })
+  })
+  it('begins anew on a reset, and only while the microphone is on', async () => {
+    vi.stubGlobal('WebSocket', FakeSocket)
+    const live = createLiveVoice({
+      key: () => 'good',
+      model: () => 'm',
+      emit: () => {},
+      front: () => null,
+      titles: async () => [],
+      panel: () => null,
+      call: async () => '',
+      read: async () => ({ text: '', sheet: '' }),
+      viewTools: () => [],
+      newFile: async () => {},
+      history: async () => {},
+      reapply: async () => false,
+    })
+    const connected = () => new Promise((resolve) => setTimeout(resolve, 20))
+    live.start()
+    await connected()
+    const before = FakeSocket.last
+    live.reset()
+    await connected()
+    const after = FakeSocket.last
+    expect(after).not.toBe(before)
+    // no handle of the conversation before: nothing of it comes along
+    expect(after.sent[0]?.setup).toMatchObject({ sessionResumption: {} })
+    live.stop()
+    live.reset()
+    await connected()
+    expect(FakeSocket.last).toBe(after)
   })
 })

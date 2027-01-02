@@ -49,6 +49,8 @@ export interface LiveVoice {
   start(): void
   frame(pcm: ArrayBuffer): void
   stop(): void
+  /** forgets what was said: a new conversation, with the microphone as it is */
+  reset(): void
   /** a typed command: with the microphone off it opens a conversation of its own */
   text(text: string): void
   cancel(): void
@@ -246,6 +248,15 @@ export function createLiveVoice(deps: LiveVoiceDeps): LiveVoice {
     undone.delete(tab)
   }
 
+  /** The listening model hears what waits for an answer, to pass the user's on. */
+  function tellQuestion(to: LiveSession, approval: boolean, question: string): void {
+    to.text(
+      approval
+        ? '[app] The assistant wants to make a change, and the user sees on the screen which. When they agree or refuse, call answer_change; anything else they say is no answer to it. Until then say nothing.'
+        : `[app] The assistant asks the user this, and it is on the screen:\n${question}\nWhen the user answers, call answer_question. Until then say nothing.`,
+    )
+  }
+
   const tasks = new PanelTasks({
     say: (line, kind) =>
       deps.emit(
@@ -254,16 +265,7 @@ export function createLiveVoice(deps: LiveVoiceDeps): LiveVoice {
           : { type: 'reply', text: line, back: true },
       ),
     onQuestion: (tab, question) => {
-      if (tab !== sessionTab) return
-      if (question.approval) {
-        session?.text(
-          '[app] The assistant wants to make a change, and the user sees on the screen which. When they agree or refuse, call answer_change; anything else they say is no answer to it. Until then say nothing.',
-        )
-        return
-      }
-      session?.text(
-        `[app] The assistant asks the user this, and it is on the screen:\n${question.text}\nWhen the user answers, call answer_question. Until then say nothing.`,
-      )
+      if (tab === sessionTab && session) tellQuestion(session, question.approval, question.text)
     },
     onEnd: (tab, undoable) => undoable && note(tab, 'task'),
     onState: (state) => deps.emit({ type: 'back', ...state }),
@@ -577,6 +579,10 @@ export function createLiveVoice(deps: LiveVoiceDeps): LiveVoice {
         },
       })
       session = next
+      // asked before this conversation began, and still waiting
+      const waiting = tasks.asked(sessionTab)?.ask
+      if (waiting)
+        tellQuestion(next, waiting.approval, [waiting.title, ...waiting.options].join('\n'))
       for (const pcm of kept.splice(0)) next.audio(pcm)
       for (const text of typed.splice(0)) next.text(text)
     } catch (reason) {
@@ -620,6 +626,14 @@ export function createLiveVoice(deps: LiveVoiceDeps): LiveVoice {
       if (kept.length > KEPT_FRAMES) kept.shift()
     },
     stop,
+    reset() {
+      if (byText) return stop()
+      drop()
+      kept = []
+      calls.clear()
+      Object.assign(spoken, { text: '', at: 0 })
+      if (wanted && !opening) void open()
+    },
     text(text) {
       deps.emit({ type: 'heard', text })
       calls.clear()

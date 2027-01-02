@@ -13,6 +13,7 @@ const api: VoiceWindowApi = {
   listening: (on) => ipcRenderer.send(VOICE_CHANNELS.listening, on),
   text: (command) => ipcRenderer.send(VOICE_CHANNELS.text, command),
   stop: () => ipcRenderer.send(VOICE_CHANNELS.stop),
+  reset: () => ipcRenderer.send(VOICE_CHANNELS.reset),
   openSettings: () => ipcRenderer.send(VOICE_CHANNELS.openSettings),
   onEvent(handler) {
     const listener = (_event: IpcRendererEvent, event: VoiceEvent) => handler(event)

@@ -5,6 +5,7 @@ export const VOICE_CHANNELS = {
   micAccess: 'voice:mic-access',
   text: 'voice:text',
   stop: 'voice:stop',
+  reset: 'voice:reset',
   openSettings: 'voice:open-settings',
   event: 'voice:event',
   liveStart: 'voice:live-start',
@@ -96,6 +97,8 @@ export interface VoiceWindowApi {
   text(command: string): void
   /** stops the assistant and drops what waits */
   stop(): void
+  /** the listening model forgets what was said; the microphone stays as it is */
+  reset(): void
   /** brings GenOffice forward with the voice control settings open */
   openSettings(): void
   onEvent(handler: (event: VoiceEvent) => void): () => void

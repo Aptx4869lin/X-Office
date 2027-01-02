@@ -694,6 +694,7 @@ function registerIpc(live: LiveVoice): void {
     if (typeof text === 'string' && text.trim() && requireEnabled()) live.text(text.trim())
   })
   ipcMain.on(VOICE_CHANNELS.stop, () => live.cancel())
+  ipcMain.on(VOICE_CHANNELS.reset, () => live.reset())
   ipcMain.on(VOICE_CHANNELS.openSettings, () => {
     if (requireEnabled()) deps?.openSettings()
   })
@@ -781,6 +782,8 @@ function openWindow(focused = false): void {
   win = new BrowserWindow({
     ...firstPlace(app, area, focused),
     alwaysOnTop: true,
+    // macOS lets only a panel stand over a full-screen window
+    ...(process.platform === 'darwin' ? { type: 'panel' } : {}),
     frame: false,
     transparent: clear,
     acceptFirstMouse: true,
@@ -798,7 +801,15 @@ function openWindow(focused = false): void {
       sandbox: true,
     },
   })
-  if (process.platform !== 'darwin') {
+  if (process.platform === 'darwin') {
+    // a full-screen window is a Space of its own: the bar is in every one, so it is over that
+    // window too, and bringing it forward never leads away from the document
+    win.setVisibleOnAllWorkspaces(true, {
+      visibleOnFullScreen: true,
+      // else the application leaves the Dock for a moment
+      skipTransformProcessType: true,
+    })
+  } else {
     win.removeMenu()
     // each time the application menu is set, Windows and Linux hang it on every window again,
     // bar and shortcuts: this window takes none

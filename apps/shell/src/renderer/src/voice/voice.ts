@@ -315,7 +315,11 @@ el('form').addEventListener('submit', (event) => {
 window.addEventListener('focus', () => textInput.focus())
 el('stop').addEventListener('click', () => api.stop())
 el('settings').addEventListener('click', () => api.openSettings())
-el('clear').addEventListener('click', () => log.replaceChildren())
+el('clear').addEventListener('click', () => {
+  api.reset()
+  partial = null
+  log.replaceChildren()
+})
 
 api.onEvent(onEvent)
 api.onLanguageChanged((lang) => {
