@@ -40,7 +40,7 @@ X Office 是开源 AI 办公软件 [GenOffice](https://github.com/genspark-ai/ge
 | **给 AI 的文件** | 只接受列出的文件类型                     | 每个 AI 面板都接受任何文件                               |
 | **首页删除**     | 列表里的文件都能删                       | 只能删侧边栏文件夹里的文件                               |
 | **使用统计**     | 官方安装包默认开启                       | 已去掉                                                   |
-| **安装包**       | 提供 macOS、Windows、Linux 版            | 没有，需要[自己编译](#自己编译)                          |
+| **安装包**       | 提供 macOS、Windows、Linux 版            | 也有[三个系统的](#下载)，但没有测试过                    |
 
 其他功能和 GenOffice 一样：直接编辑真正的 `.docx`、`.xlsx`、`.pptx` 文件，AI 的修改可以逐条查看，还有命令行和 MCP 服务器。介绍见[官方说明](../../docs/i18n/README.zh-CN.md)。
 
@@ -75,6 +75,15 @@ X Office 是开源 AI 办公软件 [GenOffice](https://github.com/genspark-ai/ge
 - 文件和对话都留在你的电脑上。你问 AI 的内容发给你选的服务；联网搜索和 Notion 的修改发给你接入的服务。
 - 实时语音会把你说的话和当前文件里的文字发给 Google，只在你使用时才发。
 - Notion 的登录授权加密保存。API Key 目前保存在本机的设置文件里，还没有加密（[已列入计划](https://github.com/Aptx4869lin/X-Office/issues/8)）。
+
+## 下载
+
+**[X Office 1.0.7：macOS（Apple 芯片）、Windows 和 Linux](https://github.com/Aptx4869lin/X-Office/releases/tag/v1.0.7)**
+
+> [!WARNING]
+> 这些安装包没有测试过。它们由 GitHub 自动打包，还没有人在真实的电脑上试过。请先备份文档。
+
+安装包没有付费证书，第一次打开会被系统拦住，下载页写了怎么打开。没有自动更新。第一次打开时，会接管已安装的 GenOffice 的设置和文稿文件夹。
 
 ## 自己编译
 

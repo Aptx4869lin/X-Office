@@ -56,7 +56,7 @@ forget the conversation.
 | **Files for AI**    | A list of accepted file types                 | Any file, in every AI panel                                              |
 | **Delete on Home**  | Any file in the list                          | Only files in your sidebar folders                                       |
 | **Usage analytics** | On by default in official builds              | Removed                                                                  |
-| **Downloads**       | Ready-made for macOS, Windows and Linux       | None, you [build it yourself](#build-it)                                 |
+| **Downloads**       | Ready-made for macOS, Windows and Linux       | [The same three](#download), not tested                                  |
 
 Everything else works as in GenOffice: real `.docx`, `.xlsx` and `.pptx` files,
 edits you can review, the command line and the MCP server. The [official README](../README.md)
@@ -108,6 +108,18 @@ Trash.
 - The Notion sign-in is stored encrypted. API keys are stored in a settings file
   that is not encrypted yet
   ([planned](https://github.com/Aptx4869lin/X-Office/issues/8)).
+
+## Download
+
+**[X Office 1.0.7 for macOS (Apple silicon), Windows and Linux](https://github.com/Aptx4869lin/X-Office/releases/tag/v1.0.7)**
+
+> [!WARNING]
+> These installers are not tested. GitHub builds them automatically, and nobody
+> has tried them on a real computer yet. Keep copies of your documents.
+
+They carry no paid certificate, so your system blocks the first launch; the
+download page says how to open the app. There are no automatic updates. The first
+launch takes over the settings and documents folder of an installed GenOffice.
 
 ## Build it
 
